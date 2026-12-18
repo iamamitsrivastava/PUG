@@ -14,6 +14,8 @@ import {
   releaseFurniture,
   playerTelemetry,
   elevatorBridge,
+  mobileControls,
+  isTouchOrCompactViewport,
 } from '../utils/worldSimulation';
 import { playFootstepSound, playLandSound } from '../utils/hostelAudio';
 
@@ -47,9 +49,11 @@ export function ThirdPersonPlayer({
   const stairGravityDisabledRef = useRef(false);
   const { camera, gl } = useThree();
   const { world, rapier } = useRapier();
+  const desiredCamDistRef = useRef(2.30);
   const armDistRef = useRef(2.30);
   const stepDistRef = useRef(0);
   const wasAirborneRef = useRef(false);
+  const touchLookRef = useRef({ id: null, lastX: 0, lastY: 0, pinchDist: null });
 
   const keys = useRef({
     forward: false,
@@ -313,8 +317,84 @@ export function ThirdPersonPlayer({
 
     const handleClick = () => {
       if (playerTelemetry.isChatOpen || playerTelemetry.isVendingOpen || playerTelemetry.isCampusMapOpen || elevatorBridge.panelOpen) return;
-      if (document.pointerLockElement !== gl.domElement) {
-        gl.domElement.requestPointerLock();
+      if (isTouchOrCompactViewport() || mobileControls.touchModeEnabled === true) return;
+      if (document.pointerLockElement !== gl.domElement && typeof gl.domElement.requestPointerLock === 'function') {
+        try {
+          gl.domElement.requestPointerLock();
+        } catch (_) {}
+      }
+    };
+
+    const getPinchDistance = (touches) => {
+      if (touches.length < 2) return null;
+      const dx = touches[0].clientX - touches[1].clientX;
+      const dy = touches[0].clientY - touches[1].clientY;
+      return Math.hypot(dx, dy);
+    };
+
+    const handleTouchStart = (e) => {
+      if (playerTelemetry.isChatOpen || playerTelemetry.isVendingOpen || playerTelemetry.isCampusMapOpen || elevatorBridge.panelOpen) return;
+      if (e.target !== gl.domElement) return;
+      if (e.cancelable) e.preventDefault();
+      const tl = touchLookRef.current;
+      if (e.touches.length >= 2) {
+        tl.id = null;
+        tl.pinchDist = getPinchDistance(e.touches);
+        return;
+      }
+      if (tl.id === null && e.changedTouches.length > 0) {
+        const t = e.changedTouches[0];
+        tl.id = t.identifier;
+        tl.lastX = t.clientX;
+        tl.lastY = t.clientY;
+        tl.pinchDist = null;
+      }
+    };
+
+    const handleTouchMove = (e) => {
+      if (playerTelemetry.isChatOpen || playerTelemetry.isVendingOpen || playerTelemetry.isCampusMapOpen || elevatorBridge.panelOpen) return;
+      const tl = touchLookRef.current;
+      if (e.touches.length >= 2) {
+        const d = getPinchDistance(e.touches);
+        if (d !== null && tl.pinchDist !== null) {
+          const deltaD = d - tl.pinchDist;
+          desiredCamDistRef.current = THREE.MathUtils.clamp(desiredCamDistRef.current - deltaD * 0.008, 1.45, 3.85);
+        }
+        tl.pinchDist = d;
+        if (e.cancelable) e.preventDefault();
+        return;
+      }
+      if (tl.id !== null) {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          if (t.identifier === tl.id) {
+            const dx = t.clientX - tl.lastX;
+            const dy = t.clientY - tl.lastY;
+            tl.lastX = t.clientX;
+            tl.lastY = t.clientY;
+            mouse.current.yaw -= dx * 0.0052;
+            mouse.current.pitch = Math.max(-0.25, Math.min(0.75, mouse.current.pitch - dy * 0.0042));
+            if (e.cancelable) e.preventDefault();
+            break;
+          }
+        }
+      }
+    };
+
+    const handleTouchEnd = (e) => {
+      const tl = touchLookRef.current;
+      if (e.touches.length < 2) {
+        tl.pinchDist = null;
+      }
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === tl.id) {
+          tl.id = null;
+        }
+      }
+      if (tl.id === null && e.touches.length === 1) {
+        tl.id = e.touches[0].identifier;
+        tl.lastX = e.touches[0].clientX;
+        tl.lastY = e.touches[0].clientY;
       }
     };
 
@@ -322,12 +402,20 @@ export function ThirdPersonPlayer({
     window.addEventListener('keyup', handleKeyUp);
     window.addEventListener('mousemove', handleMouseMove);
     gl.domElement.addEventListener('click', handleClick);
+    gl.domElement.addEventListener('touchstart', handleTouchStart, { passive: false });
+    gl.domElement.addEventListener('touchmove', handleTouchMove, { passive: false });
+    gl.domElement.addEventListener('touchend', handleTouchEnd, { passive: true });
+    gl.domElement.addEventListener('touchcancel', handleTouchEnd, { passive: true });
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
       window.removeEventListener('mousemove', handleMouseMove);
       gl.domElement.removeEventListener('click', handleClick);
+      gl.domElement.removeEventListener('touchstart', handleTouchStart);
+      gl.domElement.removeEventListener('touchmove', handleTouchMove);
+      gl.domElement.removeEventListener('touchend', handleTouchEnd);
+      gl.domElement.removeEventListener('touchcancel', handleTouchEnd);
     };
   }, [gl, onToggleLight, toggleSit, toggleSleep]);
 
@@ -372,6 +460,27 @@ export function ThirdPersonPlayer({
     const cs = chairState.current;
     const ss = sleepState.current;
     const isLocked = cs.phase !== 'none' || ss.phase !== 'none' || uiPaused;
+
+    mobileControls.setContextFlags({
+      nearChair: Boolean(nearChairRef.current),
+      isSitting: cs.phase !== 'none',
+      nearBed: Boolean(nearBedRef.current),
+      isSleeping: ss.phase !== 'none',
+    });
+
+    // Stand up or wake up cleanly when moving/tapping jump on mobile joystick
+    if (!uiPaused && cs.phase !== 'none' && (mobileControls.joyMag > 0.55 || mobileControls.jumpQueued)) {
+      mobileControls.jumpQueued = false;
+      if (cs.phase === 'seated' || cs.phase === 'tucking_in' || cs.phase === 'sitting_down') {
+        toggleSit();
+      }
+    }
+    if (!uiPaused && ss.phase !== 'none' && (mobileControls.joyMag > 0.55 || mobileControls.jumpQueued)) {
+      mobileControls.jumpQueued = false;
+      if (ss.phase === 'sleeping' || ss.phase === 'lying_down' || ss.phase === 'stepping_to_edge' || ss.phase === 'sitting_edge') {
+        toggleSleep();
+      }
+    }
 
     const lookDirX = -Math.sin(mouse.current.yaw);
     const lookDirZ = -Math.cos(mouse.current.yaw);
@@ -655,13 +764,24 @@ export function ThirdPersonPlayer({
       }
     }
 
-    // 4. Locomotion
-    const forward = !isLocked ? ((keys.current.forward ? 1 : 0) - (keys.current.backward ? 1 : 0)) : 0;
-    const right = !isLocked ? ((keys.current.right ? 1 : 0) - (keys.current.left ? 1 : 0)) : 0;
-    const sprint = !isLocked && keys.current.shift;
+    // 4. Locomotion (Keyboard WASD + Mobile Analog Joystick + Mobile Jump & Sprint)
+    if (mobileControls.jumpQueued) {
+      mobileControls.jumpQueued = false;
+      if (!isLocked && Math.abs(linvel.y) < 0.25) {
+        rigidBodyRef.current.setLinvel({ x: linvel.x, y: 4.5, z: linvel.z }, true);
+      }
+    }
+
+    const keyForward = (keys.current.forward ? 1 : 0) - (keys.current.backward ? 1 : 0);
+    const keyRight = (keys.current.right ? 1 : 0) - (keys.current.left ? 1 : 0);
+    const forward = !isLocked ? THREE.MathUtils.clamp(keyForward + mobileControls.joyY, -1, 1) : 0;
+    const right = !isLocked ? THREE.MathUtils.clamp(keyRight + mobileControls.joyX, -1, 1) : 0;
+    const hasKeyMove = keyForward !== 0 || keyRight !== 0;
+    const analogScale = hasKeyMove ? 1 : mobileControls.joyMag;
+    const sprint = !isLocked && (keys.current.shift || mobileControls.sprintLock || mobileControls.joyMag > 0.86);
 
     _moveVec.current.set(right, 0, -forward);
-    const moving = !isLocked && _moveVec.current.lengthSq() > 0.01;
+    const moving = !isLocked && _moveVec.current.lengthSq() > 0.015;
     const running = sprint && moving;
 
     motionRef.current.isMoving = moving;
@@ -724,7 +844,8 @@ export function ThirdPersonPlayer({
       _moveVec.current.normalize();
       _moveVec.current.applyAxisAngle(_yAxis.current, mouse.current.yaw);
 
-      const targetSpeed = sprint ? 4.3 : 1.85;
+      const speedGain = hasKeyMove ? 1 : Math.min(1, 0.35 + 0.65 * analogScale);
+      const targetSpeed = (sprint ? 4.3 : 1.85) * speedGain;
       const targetVelX = _moveVec.current.x * targetSpeed;
       const targetVelZ = _moveVec.current.z * targetSpeed;
 
@@ -793,8 +914,8 @@ export function ThirdPersonPlayer({
       stepDistRef.current = 0.45; // Immediate first step feedback when pressing W
     }
 
-    // 5. Environment-Aware Spring-Arm Third-Person Camera (Exact Colinear 3-Whisker Raycast + Multi-floor aware)
-    const desiredDist = 2.30;
+    // 5. Environment-Aware Spring-Arm Third-Person Camera (Exact Colinear 3-Whisker Raycast + Multi-floor aware + Pinch Zoom)
+    const desiredDist = desiredCamDistRef.current;
     const pivotX = currentPos.x;
     const pivotY = currentPos.y + 0.58;
     const pivotZ = currentPos.z;

@@ -92,7 +92,14 @@ function noiseFill(ctx, s, seed, base, amp) {
 let _A = null;
 const _variantCache = new Map();
 
-function assets(shirtColor = '#16233a', pantsColor = '#b4bbc4', skinColorHex = '#d8a98a', hairColorHex = '#1b1816') {
+function assets(
+  shirtColor = '#16233a',
+  pantsColor = '#b4bbc4',
+  skinColorHex = '#d8a98a',
+  hairColorHex = '#1b1816',
+  glassesType = 'none',
+  lanyardColorHex = null,
+) {
   if (!_A) {
     // 1. High-frequency skin micro-pore bump & subtle oiliness roughness map
     const skinBump = makeTex(512, (ctx, s) => {
@@ -333,7 +340,7 @@ function assets(shirtColor = '#16233a', pantsColor = '#b4bbc4', skinColorHex = '
     };
   }
 
-  const key = `${shirtColor}|${pantsColor}|${skinColorHex}|${hairColorHex}`;
+  const key = `${shirtColor}|${pantsColor}|${skinColorHex}|${hairColorHex}|${glassesType}|${lanyardColorHex || ''}`;
   if (!_variantCache.has(key)) {
     const { skinBump, skinRough, skinColorTex, faceSkinTex, weave, shirtToneTex, twill, pantsToneTex, hairBump, hairToneTex } = _A._tex;
     const P = (o) => new THREE.MeshPhysicalMaterial(o);
@@ -342,6 +349,7 @@ function assets(shirtColor = '#16233a', pantsColor = '#b4bbc4', skinColorHex = '
     const baseShirt = new THREE.Color(shirtColor);
     const basePants = new THREE.Color(pantsColor);
     const hairTint = new THREE.Color(hairColorHex);
+    const glassesTint = glassesType === 'gold' ? '#d4af37' : glassesType === 'round' ? '#3f3f46' : '#111827';
     _variantCache.set(key, {
       ..._A,
       skin: P({
@@ -384,6 +392,23 @@ function assets(shirtColor = '#16233a', pantsColor = '#b4bbc4', skinColorHex = '
         clearcoat: 0.08,
         clearcoatRoughness: 0.52,
       }),
+      brow: S({ color: hairTint.clone().multiplyScalar(0.82), roughness: 0.90 }),
+      beard: S({ color: hairTint.clone().multiplyScalar(0.78), map: hairToneTex, bumpMap: hairBump, bumpScale: 0.55, roughness: 0.82 }),
+      glassesFrame: S({
+        color: glassesTint,
+        metalness: glassesType === 'gold' ? 0.88 : 0.35,
+        roughness: glassesType === 'gold' ? 0.22 : 0.38,
+      }),
+      glassesLens: P({
+        color: '#e0f2fe',
+        transparent: true,
+        opacity: 0.18,
+        roughness: 0.06,
+        clearcoat: 1.0,
+        depthWrite: false,
+      }),
+      lanyard: S({ color: lanyardColorHex || '#0284c7', roughness: 0.72 }),
+      idCard: S({ color: '#f8fafc', roughness: 0.32 }),
     });
   }
   return _variantCache.get(key);
@@ -563,30 +588,8 @@ function buildHairCap() {
   return g;
 }
 
-/** Procedural tapered swept hair locks breaking up the cap silhouette from every angle */
-function buildHairStrands() {
-  const specs = [
-    // Swept front-top locks (left-to-right slight quiff)
-    { p0: [-0.028, 0.084, 0.056], p1: [0.006, 0.098, 0.068], p2: [0.046, 0.082, 0.058], r: 0.0082 },
-    { p0: [-0.014, 0.072, 0.068], p1: [0.018, 0.088, 0.076], p2: [0.054, 0.071, 0.064], r: 0.0074 },
-    { p0: [-0.036, 0.096, 0.034], p1: [0.002, 0.112, 0.046], p2: [0.048, 0.096, 0.038], r: 0.0090 },
-    { p0: [-0.044, 0.076, 0.048], p1: [-0.028, 0.068, 0.066], p2: [-0.005, 0.058, 0.074], r: 0.0062 },
-    { p0: [-0.020, 0.106, 0.012], p1: [0.018, 0.117, 0.016], p2: [0.056, 0.098, 0.008], r: 0.0088 },
-    // Crown & back layered locks (breaks rear spherical look)
-    { p0: [-0.032, 0.108, -0.018], p1: [0.008, 0.114, -0.026], p2: [0.048, 0.095, -0.034], r: 0.0085 },
-    { p0: [-0.048, 0.088, -0.044], p1: [-0.018, 0.092, -0.068], p2: [0.016, 0.078, -0.078], r: 0.0080 },
-    { p0: [0.010, 0.090, -0.060], p1: [0.038, 0.082, -0.068], p2: [0.062, 0.062, -0.056], r: 0.0075 },
-    { p0: [-0.056, 0.066, -0.052], p1: [-0.042, 0.042, -0.078], p2: [-0.020, 0.014, -0.088], r: 0.0068 },
-    { p0: [-0.010, 0.072, -0.078], p1: [0.005, 0.040, -0.092], p2: [0.014, 0.006, -0.092], r: 0.0072 },
-    { p0: [0.040, 0.068, -0.064], p1: [0.044, 0.038, -0.080], p2: [0.036, 0.008, -0.086], r: 0.0068 },
-    // Left & right temple/side tapered locks above ears
-    { p0: [-0.068, 0.056, 0.034], p1: [-0.078, 0.034, 0.018], p2: [-0.078, 0.014, -0.004], r: 0.0060 },
-    { p0: [0.068, 0.056, 0.034], p1: [0.078, 0.034, 0.018], p2: [0.078, 0.014, -0.004], r: 0.0060 },
-    { p0: [-0.062, 0.072, 0.002], p1: [-0.076, 0.046, -0.020], p2: [-0.074, 0.020, -0.042], r: 0.0064 },
-    { p0: [0.062, 0.072, 0.002], p1: [0.076, 0.046, -0.020], p2: [0.074, 0.020, -0.042], r: 0.0064 },
-  ];
-
-  // Merge all tapered curved tubes into a single draw call for maximum FPS!
+/** Shared helper merging tapered QuadraticBezier hair lock tubes into a single BufferGeometry */
+function mergeTubeSpecs(specs, { segs = 10, radial = 7, flatRatio = 0.55 } = {}) {
   const positions = [];
   const normals = [];
   const uvs = [];
@@ -599,11 +602,10 @@ function buildHairStrands() {
       new THREE.Vector3(...sp.p1),
       new THREE.Vector3(...sp.p2),
     );
-    const tube = new THREE.TubeGeometry(curve, 10, sp.r, 7, false);
+    const tube = new THREE.TubeGeometry(curve, segs, sp.r, radial, false);
     const tp = tube.attributes.position;
     const tn = tube.attributes.normal;
     const tuv = tube.attributes.uv;
-    // Taper ends smoothly into scalp
     const tmp = new THREE.Vector3();
     for (let i = 0; i < tp.count; i++) {
       const u = tuv.getX(i);
@@ -611,7 +613,7 @@ function buildHairStrands() {
       const center = curve.getPointAt(u);
       tmp.fromBufferAttribute(tp, i).sub(center);
       const taper = Math.sin(MU.clamp(u, 0.02, 0.98) * Math.PI);
-      const flat = 0.55 + 0.45 * Math.abs(Math.sin(v * TAU));
+      const flat = flatRatio + (1 - flatRatio) * Math.abs(Math.sin(v * TAU));
       tmp.multiplyScalar(taper * flat);
       tmp.add(center);
       positions.push(tmp.x, tmp.y, tmp.z);
@@ -633,6 +635,88 @@ function buildHairStrands() {
   g.setIndex(indices);
   g.computeVertexNormals();
   return g;
+}
+
+/** Procedural tapered swept hair locks breaking up the cap silhouette from every angle */
+function buildHairStrands() {
+  return mergeTubeSpecs([
+    { p0: [-0.028, 0.084, 0.056], p1: [0.006, 0.098, 0.068], p2: [0.046, 0.082, 0.058], r: 0.0082 },
+    { p0: [-0.014, 0.072, 0.068], p1: [0.018, 0.088, 0.076], p2: [0.054, 0.071, 0.064], r: 0.0074 },
+    { p0: [-0.036, 0.096, 0.034], p1: [0.002, 0.112, 0.046], p2: [0.048, 0.096, 0.038], r: 0.0090 },
+    { p0: [-0.044, 0.076, 0.048], p1: [-0.028, 0.068, 0.066], p2: [-0.005, 0.058, 0.074], r: 0.0062 },
+    { p0: [-0.020, 0.106, 0.012], p1: [0.018, 0.117, 0.016], p2: [0.056, 0.098, 0.008], r: 0.0088 },
+    { p0: [-0.032, 0.108, -0.018], p1: [0.008, 0.114, -0.026], p2: [0.048, 0.095, -0.034], r: 0.0085 },
+    { p0: [-0.048, 0.088, -0.044], p1: [-0.018, 0.092, -0.068], p2: [0.016, 0.078, -0.078], r: 0.0080 },
+    { p0: [0.010, 0.090, -0.060], p1: [0.038, 0.082, -0.068], p2: [0.062, 0.062, -0.056], r: 0.0075 },
+    { p0: [-0.056, 0.066, -0.052], p1: [-0.042, 0.042, -0.078], p2: [-0.020, 0.014, -0.088], r: 0.0068 },
+    { p0: [-0.010, 0.072, -0.078], p1: [0.005, 0.040, -0.092], p2: [0.014, 0.006, -0.092], r: 0.0072 },
+    { p0: [0.040, 0.068, -0.064], p1: [0.044, 0.038, -0.080], p2: [0.036, 0.008, -0.086], r: 0.0068 },
+    { p0: [-0.068, 0.056, 0.034], p1: [-0.078, 0.034, 0.018], p2: [-0.078, 0.014, -0.004], r: 0.0060 },
+    { p0: [0.068, 0.056, 0.034], p1: [0.078, 0.034, 0.018], p2: [0.078, 0.014, -0.004], r: 0.0060 },
+    { p0: [-0.062, 0.072, 0.002], p1: [-0.076, 0.046, -0.020], p2: [-0.074, 0.020, -0.042], r: 0.0064 },
+    { p0: [0.062, 0.072, 0.002], p1: [0.076, 0.046, -0.020], p2: [0.074, 0.020, -0.042], r: 0.0064 },
+  ]);
+}
+
+function buildHairStyleVariant(style) {
+  if (style === 'buzz') {
+    // Minimal close-cropped micro tufts along hairline
+    return mergeTubeSpecs([
+      { p0: [-0.035, 0.086, 0.038], p1: [0, 0.098, 0.036], p2: [0.035, 0.086, 0.038], r: 0.0045 },
+    ]);
+  }
+  if (style === 'parted') {
+    return mergeTubeSpecs([
+      { p0: [-0.032, 0.080, 0.054], p1: [-0.052, 0.072, 0.048], p2: [-0.064, 0.054, 0.030], r: 0.0075 },
+      { p0: [-0.024, 0.086, 0.050], p1: [0.016, 0.096, 0.058], p2: [0.056, 0.076, 0.046], r: 0.0085 },
+      { p0: [-0.022, 0.098, 0.022], p1: [0.022, 0.106, 0.028], p2: [0.062, 0.086, 0.018], r: 0.0085 },
+      { p0: [-0.020, 0.104, -0.012], p1: [0.020, 0.108, -0.016], p2: [0.058, 0.086, -0.026], r: 0.0082 },
+      { p0: [-0.042, 0.080, -0.048], p1: [0, 0.084, -0.074], p2: [0.042, 0.074, -0.058], r: 0.0076 },
+    ]);
+  }
+  if (style === 'curly') {
+    const curls = [];
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * TAU;
+      const rad = 0.025 + (i % 3) * 0.018;
+      const cx = Math.cos(a) * rad * 0.88;
+      const cz = Math.sin(a) * rad - 0.004;
+      const cy = 0.088 + 0.024 * (1 - rad / 0.072);
+      curls.push({
+        p0: [cx - 0.012, cy - 0.004, cz + 0.008],
+        p1: [cx, cy + 0.020, cz],
+        p2: [cx + 0.012, cy - 0.002, cz - 0.008],
+        r: 0.0105,
+      });
+    }
+    return mergeTubeSpecs(curls, { segs: 8, radial: 6, flatRatio: 0.82 });
+  }
+  if (style === 'spiky') {
+    const spikes = [];
+    for (let i = 0; i < 13; i++) {
+      const rx = ((i % 4) - 1.5) * 0.022;
+      const rz = (Math.floor(i / 4) - 1.2) * 0.026 + 0.01;
+      const baseY = 0.082 + 0.018 * (1 - Math.abs(rx) * 10);
+      spikes.push({
+        p0: [rx, baseY, rz],
+        p1: [rx * 1.15, baseY + 0.024, rz + 0.010],
+        p2: [rx * 1.25, baseY + 0.036, rz + 0.018],
+        r: 0.0082,
+      });
+    }
+    return mergeTubeSpecs(spikes, { segs: 7, radial: 6, flatRatio: 0.7 });
+  }
+  // 'wavy' (longer textured fringe & fuller side/nape)
+  return mergeTubeSpecs([
+    { p0: [-0.048, 0.074, 0.056], p1: [-0.014, 0.068, 0.078], p2: [0.028, 0.056, 0.076], r: 0.0092 },
+    { p0: [-0.018, 0.086, 0.054], p1: [0.022, 0.078, 0.072], p2: [0.058, 0.060, 0.058], r: 0.0088 },
+    { p0: [-0.046, 0.098, 0.026], p1: [0, 0.114, 0.034], p2: [0.048, 0.092, 0.024], r: 0.0096 },
+    { p0: [-0.048, 0.104, -0.018], p1: [0, 0.114, -0.028], p2: [0.048, 0.090, -0.036], r: 0.0094 },
+    { p0: [-0.058, 0.076, -0.046], p1: [-0.034, 0.034, -0.086], p2: [-0.010, -0.004, -0.094], r: 0.0082 },
+    { p0: [0.058, 0.076, -0.046], p1: [0.034, 0.034, -0.086], p2: [0.010, -0.004, -0.094], r: 0.0082 },
+    { p0: [-0.072, 0.056, 0.030], p1: [-0.082, 0.028, 0.010], p2: [-0.080, 0.002, -0.016], r: 0.0074 },
+    { p0: [0.072, 0.056, 0.030], p1: [0.082, 0.028, 0.010], p2: [0.080, 0.002, -0.016], r: 0.0074 },
+  ]);
 }
 
 function buildSole() {
@@ -703,6 +787,13 @@ function geos() {
     head: buildHead(),
     hairCap: buildHairCap(),
     hairStrands: buildHairStrands(),
+    hairStrandsBuzz: buildHairStyleVariant('buzz'),
+    hairStrandsParted: buildHairStyleVariant('parted'),
+    hairStrandsCurly: buildHairStyleVariant('curly'),
+    hairStrandsSpiky: buildHairStyleVariant('spiky'),
+    hairStrandsWavy: buildHairStyleVariant('wavy'),
+    glassesRim: new THREE.TorusGeometry(0.016, 0.0016, 8, 22),
+    glassesLens: new THREE.CircleGeometry(0.015, 20),
     torso: makeLathe(TORSO_PTS, {
       sz: TZ, seamBack: true,
       displace: (ang, y) => {
@@ -1004,22 +1095,85 @@ function Eye({ s, y, ballRef, lidRef, A }) {
   );
 }
 
-function Head({ R, A }) {
+function Head({ R, A, hairStyle = 'quiff', glasses = 'none', facialHair = 'none' }) {
   const G = geos();
+  const strandGeo =
+    hairStyle === 'buzz' ? G.hairStrandsBuzz
+      : hairStyle === 'parted' ? G.hairStrandsParted
+        : hairStyle === 'curly' ? G.hairStrandsCurly
+          : hairStyle === 'spiky' ? G.hairStrandsSpiky
+            : hairStyle === 'wavy' ? G.hairStrandsWavy
+              : G.hairStrands;
+
   return (
     <group position={[0, 0.095, 0.012]}>
       {/* Realistic UV-mapped facial skin complexion + micro-pores */}
       <M g={G.head} m={A.faceSkin} />
 
-      {/* Layered Hair Cap + Sculpted Volumetric Hair Locks + Natural Sideburns */}
+      {/* Layered Hair Cap + Styled Sculpted Hair Locks + Natural Sideburns */}
       <M g={G.hairCap} m={A.hair} />
-      <M g={G.hairStrands} m={A.hair} />
-      {[-1, 1].map((s) => (
+      <M g={strandGeo} m={A.hair} />
+      {hairStyle !== 'buzz' && [-1, 1].map((s) => (
         <React.Fragment key={`sb-${s}`}>
           <E p={[s * 0.075, 0.002, 0.019]} s={[0.0052, 0.024, 0.011]} rot={[0.08, 0, s * 0.05]} m={A.hair} />
           <E p={[s * 0.073, -0.014, 0.017]} s={[0.0036, 0.012, 0.008]} rot={[0.06, 0, s * 0.08]} m={A.hair} />
         </React.Fragment>
       ))}
+
+      {/* Optional Eyeglasses (black rectangular, round dark rim, or gold thin rim) */}
+      {glasses !== 'none' && (
+        <group position={[0, 0.016, 0.0875]}>
+          {/* Nose bridge */}
+          <M g={G.unitBox} m={A.glassesFrame} position={[0, 0.002, 0.001]} scale={[0.016, 0.0024, 0.0024]} />
+          {[-1, 1].map((s) => (
+            <React.Fragment key={`gl-${s}`}>
+              {glasses === 'round' ? (
+                <>
+                  <M g={G.glassesRim} m={A.glassesFrame} position={[s * 0.027, 0, 0]} />
+                  <M g={G.glassesLens} m={A.glassesLens} position={[s * 0.027, 0, 0]} />
+                </>
+              ) : (
+                <>
+                  <M g={G.unitBox} m={A.glassesFrame} position={[s * 0.027, 0.011, 0]} scale={[0.032, 0.0028, 0.0032]} />
+                  <M g={G.unitBox} m={A.glassesFrame} position={[s * 0.027, -0.011, 0]} scale={[0.032, 0.0024, 0.0032]} />
+                  <M g={G.unitBox} m={A.glassesFrame} position={[s * 0.012, 0, 0]} scale={[0.0024, 0.023, 0.0032]} />
+                  <M g={G.unitBox} m={A.glassesFrame} position={[s * 0.042, 0, 0]} scale={[0.0024, 0.023, 0.0032]} />
+                  <M g={G.unitBox} m={A.glassesLens} position={[s * 0.027, 0, -0.001]} scale={[0.028, 0.020, 0.001]} />
+                </>
+              )}
+              {/* Temple arm back toward ear */}
+              <M g={G.unitBox} m={A.glassesFrame} position={[s * 0.060, 0.002, -0.044]} rotation={[0.06, -s * 0.24, 0]} scale={[0.0024, 0.0026, 0.092]} />
+            </React.Fragment>
+          ))}
+        </group>
+      )}
+
+      {/* Optional Facial Hair (stubble, goatee, or full beard) */}
+      {facialHair !== 'none' && (
+        <group>
+          {/* Moustache */}
+          <E p={[-0.009, -0.042, 0.082]} s={[0.012, 0.0034, 0.0052]} rot={[0, 0, 0.14]} m={A.beard} />
+          <E p={[0.009, -0.042, 0.082]} s={[0.012, 0.0034, 0.0052]} rot={[0, 0, -0.14]} m={A.beard} />
+          {/* Chin beard / goatee */}
+          <E p={[0, -0.081, 0.069]} s={[facialHair === 'beard' ? 0.026 : 0.018, facialHair === 'stubble' ? 0.011 : 0.017, 0.015]} rot={[0.18, 0, 0]} m={A.beard} />
+          {(facialHair === 'beard' || facialHair === 'stubble') && [-1, 1].map((s) => (
+            <React.Fragment key={`bd-${s}`}>
+              <E
+                p={[s * 0.036, -0.066, 0.048]}
+                s={[facialHair === 'beard' ? 0.015 : 0.009, facialHair === 'beard' ? 0.020 : 0.014, 0.024]}
+                rot={[0.18, s * 0.45, -s * 0.22]}
+                m={A.beard}
+              />
+              <E
+                p={[s * 0.056, -0.040, 0.026]}
+                s={[facialHair === 'beard' ? 0.010 : 0.006, 0.024, 0.022]}
+                rot={[0.12, s * 0.22, -s * 0.12]}
+                m={A.beard}
+              />
+            </React.Fragment>
+          ))}
+        </group>
+      )}
 
       <Eye s={-1} y={0.016} ballRef={R.ballL} lidRef={R.lidL} A={A} />
       <Eye s={1} y={0.016} ballRef={R.ballR} lidRef={R.lidR} A={A} />
@@ -1077,12 +1231,17 @@ export function PlayerCharacterModel({
   yOffset = -0.80,
   gaitSpeed = 1,
   scale = 0.92,
+  build = 1.0,
   shirtColor = '#16233a',
   pantsColor = '#b4bbc4',
   skinColor = '#d8a98a',
   hairColor = '#1b1816',
+  hairStyle = 'quiff',
+  glasses = 'none',
+  facialHair = 'none',
+  lanyardColor = null,
 }) {
-  const A = assets(shirtColor, pantsColor, skinColor, hairColor);
+  const A = assets(shirtColor, pantsColor, skinColor, hairColor, glasses, lanyardColor);
   const G = geos();
 
   const P = useRef();
@@ -1249,7 +1408,11 @@ export function PlayerCharacterModel({
     R.ballR.current.rotation.set(ex, ey, 0);
   });
   return (
-    <group dispose={null} position={[0, yOffset, 0]} scale={[scale, scale, scale]}>
+    <group
+      dispose={null}
+      position={[0, yOffset, 0]}
+      scale={[scale * build, scale, scale * (0.96 + (build - 1) * 0.65)]}
+    >
       {/* ================= PELVIS (hip joint height 0.92 m) ================= */}
       <group ref={R.pelvis} position={[0, 0.92, 0]}>
         <M g={G.hips} m={A.pants} />
@@ -1299,6 +1462,15 @@ export function PlayerCharacterModel({
                 <E p={[0, y, TZ * torsoR(y) + 0.0094]} s={[0.0018, 0.0010, 0.0008]} m={A.thread} />
               </React.Fragment>
             ))}
+            {/* Optional College Student ID Lanyard & Badge */}
+            {lanyardColor && (
+              <group>
+                <M g={G.unitBox} m={A.lanyard} position={[-0.028, 0.33, 0.098]} rotation={[0.16, 0, -0.18]} scale={[0.011, 0.22, 0.004]} />
+                <M g={G.unitBox} m={A.lanyard} position={[0.028, 0.33, 0.098]} rotation={[0.16, 0, 0.18]} scale={[0.011, 0.22, 0.004]} />
+                <M g={G.unitBox} m={A.idCard} position={[0, 0.185, 0.120]} rotation={[-0.05, 0, 0]} scale={[0.044, 0.062, 0.003]} />
+                <M g={G.unitBox} m={A.lanyard} position={[0, 0.205, 0.122]} rotation={[-0.05, 0, 0]} scale={[0.044, 0.014, 0.0035]} />
+              </group>
+            )}
           </group>
 
           {/* neck + collar */}
@@ -1314,7 +1486,7 @@ export function PlayerCharacterModel({
             <M g={G.collarBand} m={A.shirtTrim} />
 
             <group ref={R.head} position={[0, 0.065, 0]}>
-              <Head R={R} A={A} />
+              <Head R={R} A={A} hairStyle={hairStyle} glasses={glasses} facialHair={facialHair} />
             </group>
           </group>
 

@@ -9,6 +9,8 @@ import {
   doorRegistry,
   roomControlRegistry,
   getFloorRooms,
+  mobileControls,
+  isTouchOrCompactViewport,
 } from '../utils/worldSimulation';
 
 /**
@@ -565,6 +567,9 @@ export function HostelMiniMap() {
   const [circleZoom, setCircleZoom] = useState(3.4);
   const [modalZoom, setModalZoom] = useState(2.8);
   const [circleView, setCircleView] = useState('campus'); // 'campus' | 'interior'
+  const [compactHud, setCompactHud] = useState(() => (
+    mobileControls.touchModeEnabled !== null ? mobileControls.touchModeEnabled : isTouchOrCompactViewport()
+  ));
   const [hudMeta, setHudMeta] = useState({
     floorNum: 1,
     title: 'ROOM 112',
@@ -587,6 +592,20 @@ export function HostelMiniMap() {
   circleZoomRef.current = circleZoom;
   modalZoomRef.current = modalZoom;
   circleViewRef.current = circleView;
+
+  useEffect(() => {
+    const syncCompact = () => {
+      setCompactHud(
+        mobileControls.touchModeEnabled !== null ? mobileControls.touchModeEnabled : isTouchOrCompactViewport()
+      );
+    };
+    const unsub = mobileControls.subscribe(syncCompact);
+    window.addEventListener('resize', syncCompact);
+    return () => {
+      unsub();
+      window.removeEventListener('resize', syncCompact);
+    };
+  }, []);
 
   useEffect(() => {
     if (typeof Image === 'undefined') return;
@@ -637,10 +656,10 @@ export function HostelMiniMap() {
       const zone = detectPlayerZone(playerTelemetry.x, playerTelemetry.y, playerTelemetry.z);
       const [pNx, pNy] = worldToCampusNorm(playerTelemetry.x, playerTelemetry.z);
 
-      // 1. Render Circular Bottom-Left Radar
+      // 1. Render Circular Radar (Bottom-Left on Desktop, Top-Right on Mobile/Touch)
       const cCanvas = canvasRef.current;
       if (cCanvas) {
-        const cSize = 178;
+        const cSize = compactHud ? 104 : 178;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         if (cCanvas.width !== cSize * dpr || cCanvas.height !== cSize * dpr) {
           cCanvas.width = cSize * dpr;
@@ -719,19 +738,20 @@ export function HostelMiniMap() {
 
     rafId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(rafId);
-  }, []);
+  }, [compactHud]);
 
-  const circleSize = 178;
+  const circleSize = compactHud ? 104 : 178;
   const floorBadge = hudMeta.floorNum === 0 ? 'Ground Floor' : `Floor ${hudMeta.floorNum}`;
 
   return (
     <>
-      {/* Bottom-Left Circular Dynamic Campus Map Radar */}
+      {/* Adaptive Circular Dynamic Campus Map Radar (Top-Right on Mobile/Touch, Bottom-Left on Desktop) */}
       <div
         style={{
           position: 'absolute',
-          bottom: 18,
-          left: 20,
+          ...(compactHud
+            ? { top: 'max(12px, env(safe-area-inset-top, 12px))', right: 'max(12px, env(safe-area-inset-right, 12px))' }
+            : { bottom: 18, left: 20 }),
           zIndex: 14,
           display: 'flex',
           flexDirection: 'column',
@@ -1030,12 +1050,29 @@ export function HostelMiniMap() {
                 }}
                 onMouseUp={() => { dragRef.current.dragging = false; }}
                 onMouseLeave={() => { dragRef.current.dragging = false; }}
+                onTouchStart={(e) => {
+                  if (modalTab !== 'campus' || e.touches.length !== 1) return;
+                  dragRef.current = { dragging: true, lastX: e.touches[0].clientX, lastY: e.touches[0].clientY };
+                }}
+                onTouchMove={(e) => {
+                  if (!dragRef.current.dragging || modalTab !== 'campus' || e.touches.length !== 1) return;
+                  if (e.cancelable) e.preventDefault();
+                  const dxPx = e.touches[0].clientX - dragRef.current.lastX;
+                  const dyPx = e.touches[0].clientY - dragRef.current.lastY;
+                  dragRef.current.lastX = e.touches[0].clientX;
+                  dragRef.current.lastY = e.touches[0].clientY;
+                  const scale = 550 * modalZoomRef.current;
+                  panOffsetRef.current.dx -= dxPx / scale;
+                  panOffsetRef.current.dy -= dyPx / scale;
+                }}
+                onTouchEnd={() => { dragRef.current.dragging = false; }}
                 style={{
-                  width: modalTab === 'campus' ? 'min(560px, 100%)' : '380px',
-                  height: modalTab === 'campus' ? 'min(550px, 66vh)' : '380px',
+                  width: modalTab === 'campus' ? 'min(560px, 100%)' : 'min(380px, 86vw)',
+                  height: modalTab === 'campus' ? 'min(550px, 60vh)' : 'min(380px, 60vh)',
                   borderRadius: '12px',
                   border: '1px solid rgba(148, 163, 184, 0.3)',
                   cursor: modalTab === 'campus' ? 'grab' : 'default',
+                  touchAction: 'none',
                 }}
               />
 

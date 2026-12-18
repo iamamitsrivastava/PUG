@@ -1,7 +1,6 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef } from 'react';
 import * as THREE from 'three';
-import { useFrame, useThree } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import { useFrame } from '@react-three/fiber';
 import { PlayerCharacterModel } from './PlayerCharacterModel';
 import {
   SUITES,
@@ -16,9 +15,7 @@ import {
   releaseFurniture,
   isFurnitureOccupied,
   playerTelemetry,
-  npcChatBridge,
 } from '../utils/worldSimulation';
-import { speakStudentLine } from '../utils/hostelAudio';
 
 const smoothstep = (t) => t * t * (3 - 2 * t);
 
@@ -29,53 +26,31 @@ function shortestAngleLerp(from, to, t) {
   return from + diff * t;
 }
 
-const STUDENT_NAMES = [
-  'Aarav', 'Rohan', 'Kabir', 'Vikram', 'Aditya', 'Siddharth', 'Karan', 'Arjun', 'Dev', 'Nikhil',
-  'Pranav', 'Ishaan', 'Yash', 'Manav', 'Harsh', 'Kunal', 'Varun', 'Rishabh', 'Ankit', 'Sahil',
-];
-
-const STUDENT_RANDOM_LINES = [
-  'Hey! Did anyone remember to turn off the Room 112 fan?',
-  'Mess dinner starts soon, are you coming downstairs?',
-  'Careful on the West stairs, the cleaner just mopped there.',
-  'Washroom is super clean today, right next to the staircase.',
-  'Anyone got the notes from today’s morning lecture?',
-  'Bro, keep the corridor door shut at night, mosquitoes get in!',
-  'I was just looking for my hostel ID card—seen it near the table?',
-  'Let’s catch up in the connecting corridor after lab!',
-  'Lights in Wing B were flickering earlier, everything good here?',
-  'Good evening! Heading to the study table or calling it a day?',
-  'Water supply is back in the washroom taps now.',
-  'Check out how tidy the parallel washroom cubicles look!',
-];
-
-const _talkCamDir = new THREE.Vector3();
-
 const NPC_CONFIGS = [
-  { id: 'npc-1', startSuiteIdx: 5, startZone: 'outer', startPos: [0.45, -2.0], shirt: '#1e3a5f', pants: '#cbd5e1', skin: '#d8a98a', hair: '#1a1715', scale: 0.91, speed: 1.36, floorIdx: 1 },
-  { id: 'npc-2', startSuiteIdx: 5, startZone: 'inner', startPos: [0.45, 7.6], shirt: '#4a1c24', pants: '#475569', skin: '#c99372', hair: '#181412', scale: 0.94, speed: 1.40, floorIdx: 1 },
-  { id: 'npc-3', startSuiteIdx: null, startZone: 'corridor', startPos: [-12.0, -6.0], shirt: '#274029', pants: '#d1c7b7', skin: '#dfb395', hair: '#2e2017', scale: 0.89, speed: 1.30, floorIdx: 1 },
-  { id: 'npc-4', startSuiteIdx: null, startZone: 'corridor', startPos: [-4.5, -5.7], shirt: '#2d3138', pants: '#94a3b8', skin: '#b97e5c', hair: '#12100f', scale: 0.95, speed: 1.48, floorIdx: 1 },
-  { id: 'npc-5', startSuiteIdx: null, startZone: 'corridor', startPos: [3.5, -6.2], shirt: '#312e59', pants: '#cbd5e1', skin: '#d6a485', hair: '#261b14', scale: 0.90, speed: 1.34, floorIdx: 1 },
-  { id: 'npc-6', startSuiteIdx: null, startZone: 'corridor', startPos: [11.5, -5.8], shirt: '#1e4247', pants: '#64748b', skin: '#e0b79b', hair: '#3b281c', scale: 0.93, speed: 1.42, floorIdx: 1 },
-  { id: 'npc-7', startSuiteIdx: null, startZone: 'corridor', startPos: [18.5, -6.1], shirt: '#3b2a1e', pants: '#9ca3af', skin: '#d29e7d', hair: '#1b1816', scale: 0.90, speed: 1.28, floorIdx: 1 },
-  { id: 'npc-8', startSuiteIdx: null, startZone: 'corridor', startPos: [-19.0, -5.8], shirt: '#1f3b4d', pants: '#b8b2a6', skin: '#e2b89c', hair: '#2d1e15', scale: 0.93, speed: 1.35, floorIdx: 0 },
-  { id: 'npc-9', startSuiteIdx: 12, startZone: 'corridor', startPos: [-7.5, -6.2], shirt: '#472836', pants: '#cbd5e1', skin: '#c78f6e', hair: '#151312', scale: 0.92, speed: 1.31, floorIdx: 1 },
-  { id: 'npc-10', startSuiteIdx: 16, startZone: 'corridor', startPos: [7.5, -5.7], shirt: '#253342', pants: '#8e96a0', skin: '#daab8d', hair: '#2b1e16', scale: 0.88, speed: 1.37, floorIdx: 1 },
-  { id: 'npc-11', startSuiteIdx: null, startZone: 'corridor', startPos: [30.0, 12.0], shirt: '#38422b', pants: '#a8b0ba', skin: '#d5a384', hair: '#1a1614', scale: 0.92, speed: 1.44, startWing: 'C', floorIdx: 0 },
-  { id: 'npc-12', startSuiteIdx: null, startZone: 'corridor', startPos: [8.0, 37.4], shirt: '#3b243e', pants: '#cbd5e1', skin: '#cc9776', hair: '#211914', scale: 0.91, speed: 1.32, startWing: 'B', floorIdx: 1 },
-  { id: 'npc-13', startSuiteIdx: null, startZone: 'corridor', startPos: [-10.0, 37.4], shirt: '#1d4ed8', pants: '#94a3b8', skin: '#d8a98a', hair: '#1b1816', scale: 0.93, speed: 1.38, startWing: 'B', floorIdx: 0 },
-  { id: 'npc-14', startSuiteIdx: null, startZone: 'corridor', startPos: [30.0, 28.0], shirt: '#334155', pants: '#cbd5e1', skin: '#dfb395', hair: '#261b14', scale: 0.90, speed: 1.40, startWing: 'C', floorIdx: 0 },
-  { id: 'npc-15', startSuiteIdx: null, startZone: 'corridor', startPos: [20.0, -6.0], shirt: '#1e3a5f', pants: '#cbd5e1', skin: '#d8a98a', hair: '#1a1715', scale: 0.92, speed: 1.38, startWing: 'A', floorIdx: 2 },
-  { id: 'npc-16', startSuiteIdx: null, startZone: 'corridor', startPos: [30.0, 16.0], shirt: '#274029', pants: '#94a3b8', skin: '#c99372', hair: '#181412', scale: 0.91, speed: 1.40, startWing: 'C', floorIdx: 3 },
-  { id: 'npc-17', startSuiteIdx: null, startZone: 'corridor', startPos: [-4.0, 37.4], shirt: '#4a1c24', pants: '#cbd5e1', skin: '#dfb395', hair: '#2e2017', scale: 0.93, speed: 1.34, startWing: 'B', floorIdx: 4 },
-  { id: 'npc-18', startSuiteIdx: null, startZone: 'corridor', startPos: [14.0, -6.0], shirt: '#312e59', pants: '#64748b', skin: '#b97e5c', hair: '#12100f', scale: 0.90, speed: 1.42, startWing: 'A', floorIdx: 5 },
-  { id: 'npc-19', startSuiteIdx: null, startZone: 'corridor', startPos: [30.0, 8.0], shirt: '#1e4247', pants: '#cbd5e1', skin: '#d6a485', hair: '#261b14', scale: 0.92, speed: 1.36, startWing: 'C', floorIdx: 6 },
-  { id: 'npc-20', startSuiteIdx: null, startZone: 'corridor', startPos: [4.0, -6.0], shirt: '#3b243e', pants: '#94a3b8', skin: '#e0b79b', hair: '#1b1816', scale: 0.91, speed: 1.39, startWing: 'A', floorIdx: 7 },
+  { id: 'npc-1', startSuiteIdx: 5, startZone: 'outer', startPos: [0.45, -2.0], shirt: '#1e3a5f', pants: '#cbd5e1', skin: '#e2b594', hair: '#151210', hairStyle: 'parted', glasses: 'black', facialHair: 'none', lanyard: '#0284c7', scale: 0.84, build: 0.94, speed: 1.36, floorIdx: 1 },
+  { id: 'npc-2', startSuiteIdx: 5, startZone: 'inner', startPos: [0.45, 7.6], shirt: '#6b1d2f', pants: '#334155', skin: '#c48a69', hair: '#1a1412', hairStyle: 'curly', glasses: 'none', facialHair: 'beard', lanyard: null, scale: 1.02, build: 1.06, speed: 1.44, floorIdx: 1 },
+  { id: 'npc-3', startSuiteIdx: null, startZone: 'corridor', startPos: [-12.0, -6.0], shirt: '#2d5a34', pants: '#d6cbb8', skin: '#ecc2a3', hair: '#3b2416', hairStyle: 'spiky', glasses: 'none', facialHair: 'none', lanyard: '#059669', scale: 0.81, build: 0.92, speed: 1.30, floorIdx: 1 },
+  { id: 'npc-4', startSuiteIdx: null, startZone: 'corridor', startPos: [-4.5, -5.7], shirt: '#2c3038', pants: '#94a3b8', skin: '#a96f4d', hair: '#0f0d0c', hairStyle: 'buzz', glasses: 'gold', facialHair: 'goatee', lanyard: '#dc2626', scale: 1.05, build: 1.08, speed: 1.48, floorIdx: 1 },
+  { id: 'npc-5', startSuiteIdx: null, startZone: 'corridor', startPos: [3.5, -6.2], shirt: '#3f3478', pants: '#d4d4d8', skin: '#d6a180', hair: '#2a1c14', hairStyle: 'wavy', glasses: 'round', facialHair: 'none', lanyard: null, scale: 0.89, build: 0.96, speed: 1.34, floorIdx: 1 },
+  { id: 'npc-6', startSuiteIdx: null, startZone: 'corridor', startPos: [11.5, -5.8], shirt: '#0f5257', pants: '#475569', skin: '#f0c7ab', hair: '#4a2e1d', hairStyle: 'quiff', glasses: 'none', facialHair: 'stubble', lanyard: '#d97706', scale: 0.97, build: 1.01, speed: 1.42, floorIdx: 1 },
+  { id: 'npc-7', startSuiteIdx: null, startZone: 'corridor', startPos: [18.5, -6.1], shirt: '#6c4228', pants: '#a1a1aa', skin: '#ce9572', hair: '#1d1916', hairStyle: 'parted', glasses: 'black', facialHair: 'beard', lanyard: '#0284c7', scale: 0.86, build: 1.04, speed: 1.28, floorIdx: 1 },
+  { id: 'npc-8', startSuiteIdx: null, startZone: 'corridor', startPos: [-19.0, -5.8], shirt: '#1a4a6e', pants: '#c7bfb0', skin: '#e8bc9f', hair: '#332014', hairStyle: 'wavy', glasses: 'none', facialHair: 'none', lanyard: '#7c3aed', scale: 0.95, build: 0.95, speed: 1.35, floorIdx: 0 },
+  { id: 'npc-9', startSuiteIdx: 12, startZone: 'corridor', startPos: [-7.5, -6.2], shirt: '#7c2d4a', pants: '#cbd5e1', skin: '#bf8463', hair: '#141110', hairStyle: 'curly', glasses: 'round', facialHair: 'stubble', lanyard: null, scale: 0.91, build: 1.00, speed: 1.31, floorIdx: 1 },
+  { id: 'npc-10', startSuiteIdx: 16, startZone: 'corridor', startPos: [7.5, -5.7], shirt: '#475569', pants: '#1e293b', skin: '#dfb190', hair: '#2e2017', hairStyle: 'spiky', glasses: 'none', facialHair: 'goatee', lanyard: '#059669', scale: 0.83, build: 0.93, speed: 1.37, floorIdx: 1 },
+  { id: 'npc-11', startSuiteIdx: null, startZone: 'corridor', startPos: [30.0, 12.0], shirt: '#4a5a2b', pants: '#b4bcc6', skin: '#d19a79', hair: '#1a1614', hairStyle: 'buzz', glasses: 'black', facialHair: 'none', lanyard: '#dc2626', scale: 0.99, build: 1.07, speed: 1.44, startWing: 'C', floorIdx: 0 },
+  { id: 'npc-12', startSuiteIdx: null, startZone: 'corridor', startPos: [8.0, 37.4], shirt: '#5b2a68', pants: '#dcd7cd', skin: '#c68b69', hair: '#241913', hairStyle: 'quiff', glasses: 'gold', facialHair: 'beard', lanyard: null, scale: 0.87, build: 0.97, speed: 1.32, startWing: 'B', floorIdx: 1 },
+  { id: 'npc-13', startSuiteIdx: null, startZone: 'corridor', startPos: [-10.0, 37.4], shirt: '#1d4ed8', pants: '#64748b', skin: '#e3b698', hair: '#1b1816', hairStyle: 'wavy', glasses: 'none', facialHair: 'stubble', lanyard: '#0284c7', scale: 1.00, build: 0.99, speed: 1.38, startWing: 'B', floorIdx: 0 },
+  { id: 'npc-14', startSuiteIdx: null, startZone: 'corridor', startPos: [30.0, 28.0], shirt: '#b45309', pants: '#374151', skin: '#b57856', hair: '#120f0e', hairStyle: 'curly', glasses: 'none', facialHair: 'none', lanyard: '#d97706', scale: 0.88, build: 1.03, speed: 1.40, startWing: 'C', floorIdx: 0 },
+  { id: 'npc-15', startSuiteIdx: null, startZone: 'corridor', startPos: [20.0, -6.0], shirt: '#e2e8f0', pants: '#1e293b', skin: '#d8a484', hair: '#291c15', hairStyle: 'parted', glasses: 'round', facialHair: 'goatee', lanyard: '#7c3aed', scale: 0.96, build: 0.94, speed: 1.38, startWing: 'A', floorIdx: 2 },
+  { id: 'npc-16', startSuiteIdx: null, startZone: 'corridor', startPos: [30.0, 16.0], shirt: '#14532d', pants: '#d6d3d1', skin: '#c88d6b', hair: '#181412', hairStyle: 'spiky', glasses: 'none', facialHair: 'none', lanyard: null, scale: 1.04, build: 1.05, speed: 1.40, startWing: 'C', floorIdx: 3 },
+  { id: 'npc-17', startSuiteIdx: null, startZone: 'corridor', startPos: [-4.0, 37.4], shirt: '#881337', pants: '#94a3b8', skin: '#ecc1a4', hair: '#3a2619', hairStyle: 'wavy', glasses: 'black', facialHair: 'stubble', lanyard: '#059669', scale: 0.85, build: 0.91, speed: 1.34, startWing: 'B', floorIdx: 4 },
+  { id: 'npc-18', startSuiteIdx: null, startZone: 'corridor', startPos: [14.0, -6.0], shirt: '#0369a1', pants: '#cbd5e1', skin: '#ae7250', hair: '#100e0d', hairStyle: 'buzz', glasses: 'none', facialHair: 'beard', lanyard: '#dc2626', scale: 1.06, build: 1.09, speed: 1.42, startWing: 'A', floorIdx: 5 },
+  { id: 'npc-19', startSuiteIdx: null, startZone: 'corridor', startPos: [30.0, 8.0], shirt: '#365314', pants: '#52525b', skin: '#d5a080', hair: '#261b14', hairStyle: 'parted', glasses: 'gold', facialHair: 'none', lanyard: '#0284c7', scale: 0.93, build: 0.98, speed: 1.36, startWing: 'C', floorIdx: 6 },
+  { id: 'npc-20', startSuiteIdx: null, startZone: 'corridor', startPos: [4.0, -6.0], shirt: '#78350f', pants: '#e5e7eb', skin: '#dfB396', hair: '#1b1816', hairStyle: 'curly', glasses: 'none', facialHair: 'goatee', lanyard: null, scale: 0.98, build: 1.02, speed: 1.39, startWing: 'A', floorIdx: 7 },
 ];
 
 /**
- * Autonomous Student NPC with full Hostel Rules:
+ * Autonomous Student NPC with full Hostel Rules (silent autonomous lifestyle, varied heights & looks):
  * - Walks along corridor, enters any two-room suite
  * - Opens closed doors before walking through, and closes doors behind itself
  * - Can toggle room lights ON/OFF at the room switchboard (e.g., lights off before sleep)
@@ -86,16 +61,6 @@ function AutonomousStudentNPC({ cfg, index, playerPosRef, allNpcPosRef }) {
   const floorIdx = cfg.floorIdx || 0;
   const floorY = floorIdx * FLOOR_HEIGHT;
   const groupRef = useRef();
-  const { camera } = useThree();
-  const [talkBubble, setTalkBubble] = useState(null);
-  const talkStateRef = useRef({
-    inFront: false,
-    line: '',
-    hideTimer: 0,
-    cooldown: 0,
-    lineIdx: index % STUDENT_RANDOM_LINES.length,
-  });
-  const studentName = STUDENT_NAMES[index % STUDENT_NAMES.length];
   const motionRef = useRef({
     isMoving: false,
     isRunning: false,
@@ -103,49 +68,6 @@ function AutonomousStudentNPC({ cfg, index, playerPosRef, allNpcPosRef }) {
     isSleeping: false,
     sleepStage: 0,
   });
-
-  const triggerRandomTalk = (speakVoice = true) => {
-    const ts = talkStateRef.current;
-    ts.lineIdx = (ts.lineIdx + 1 + Math.floor(Math.random() * 5)) % STUDENT_RANDOM_LINES.length;
-    const text = STUDENT_RANDOM_LINES[ts.lineIdx];
-    ts.line = text;
-    ts.hideTimer = 4.6;
-    ts.cooldown = 7.5;
-    setTalkBubble(text);
-    if (speakVoice) speakStudentLine(text, index);
-  };
-
-  useEffect(() => {
-    const onKey = (e) => {
-      if (
-        playerTelemetry.isChatOpen ||
-        playerTelemetry.isVendingOpen ||
-        playerTelemetry.isCampusMapOpen ||
-        e.target?.tagName === 'INPUT' ||
-        e.target?.tagName === 'TEXTAREA'
-      ) {
-        return;
-      }
-      if (e.code === 'KeyT' && talkStateRef.current.inFront) {
-        e.preventDefault();
-        const ts = talkStateRef.current;
-        const opener =
-          ts.line ||
-          STUDENT_RANDOM_LINES[ts.lineIdx] ||
-          `Hey! I'm ${studentName}. What's up?`;
-        npcChatBridge.openChat({
-          id: cfg.id,
-          name: studentName,
-          voiceIdx: index,
-          floorIdx,
-          shirt: cfg.shirt,
-          initialLine: opener,
-        });
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [cfg.id, cfg.shirt, floorIdx, index, studentName]);
 
   const masterSuite = SUITES.find((su) => su.suiteId === 'D-112') || SUITES[0];
   const sRef = useRef({
@@ -370,63 +292,6 @@ function AutonomousStudentNPC({ cfg, index, playerPosRef, allNpcPosRef }) {
     const pDistSq = p ? (p[0] - s.x) ** 2 + (p[2] - s.z) ** 2 : 0;
     const pSameFloor = p ? Math.abs((p[1] - 0.8) - floorY) < 4.5 : true;
     grp.visible = pSameFloor && pDistSq < 784; // 28m visibility culling on active floor range
-
-    // Random Student Talk when Player stands in front of this NPC
-    const ts = talkStateRef.current;
-    if (ts.cooldown > 0) ts.cooldown -= dt;
-    if (ts.hideTimer > 0) {
-      ts.hideTimer -= dt;
-      if (ts.hideTimer <= 0) {
-        setTalkBubble(null);
-      }
-    }
-
-    if (playerTelemetry.isChatOpen && npcChatBridge.activeNpc?.id === cfg.id && p) {
-      const targetYaw = Math.atan2(p[0] - s.x, p[2] - s.z);
-      s.yaw = shortestAngleLerp(s.yaw, targetYaw, Math.min(8 * dt, 1));
-      grp.rotation.y = s.yaw;
-      motionRef.current.isMoving = false;
-      ts.inFront = true;
-      return;
-    }
-
-    const canConverse = p && pSameFloor && !motionRef.current.isSleeping && !motionRef.current.isSitting;
-    if (canConverse && pDistSq < 5.76 && pDistSq > 0.04) {
-      const pDist = Math.sqrt(pDistSq);
-      const toPlayerX = (p[0] - s.x) / pDist;
-      const toPlayerZ = (p[2] - s.z) / pDist;
-      const npcFwdX = Math.sin(s.yaw);
-      const npcFwdZ = Math.cos(s.yaw);
-      const inNpcFront = toPlayerX * npcFwdX + toPlayerZ * npcFwdZ > 0.15;
-
-      camera.getWorldDirection(_talkCamDir);
-      const hl = Math.hypot(_talkCamDir.x, _talkCamDir.z) || 1;
-      const playerFacingNpc = ((-toPlayerX) * _talkCamDir.x + (-toPlayerZ) * _talkCamDir.z) / hl > 0.35;
-
-      const facingEachOther = (inNpcFront && playerFacingNpc) || (pDist < 1.65 && playerFacingNpc);
-      ts.inFront = facingEachOther;
-
-      if (facingEachOther) {
-        if (ts.cooldown <= 0 && ts.hideTimer <= 0) {
-          triggerRandomTalk(true);
-        }
-        // Pause walking & turn toward player only while actively speaking so NPC never freezes indefinitely
-        if (ts.hideTimer > 0) {
-          const targetYaw = Math.atan2(p[0] - s.x, p[2] - s.z);
-          s.yaw = shortestAngleLerp(s.yaw, targetYaw, Math.min(8 * dt, 1));
-          grp.rotation.y = s.yaw;
-          motionRef.current.isMoving = false;
-          return;
-        }
-      }
-    } else {
-      if (ts.inFront) ts.inFront = false;
-      if (pDistSq > 10.24 && ts.hideTimer > 0) {
-        ts.hideTimer = 0;
-        ts.cooldown = Math.min(ts.cooldown, 1.5);
-        setTalkBubble(null);
-      }
-    }
 
     // Delayed closing door behind NPC after walking clear of doorway
     if (s.pendingCloseDoorId) {
@@ -753,34 +618,17 @@ function AutonomousStudentNPC({ cfg, index, playerPosRef, allNpcPosRef }) {
         motionRef={motionRef}
         yOffset={0}
         scale={cfg.scale}
+        build={cfg.build || 1}
         shirtColor={cfg.shirt}
         pantsColor={cfg.pants}
         skinColor={cfg.skin}
         hairColor={cfg.hair}
+        hairStyle={cfg.hairStyle || 'quiff'}
+        glasses={cfg.glasses || 'none'}
+        facialHair={cfg.facialHair || 'none'}
+        lanyardColor={cfg.lanyard || null}
         gaitSpeed={cfg.speed / 1.45}
       />
-      {talkBubble && (
-        <Html position={[0, 1.88, 0]} center distanceFactor={5}>
-          <div style={{
-            background: 'rgba(15, 23, 42, 0.94)',
-            color: '#f8fafc',
-            padding: '7px 11px',
-            borderRadius: '10px',
-            fontSize: '11.5px',
-            lineHeight: 1.35,
-            maxWidth: '215px',
-            border: '1px solid rgba(56, 189, 248, 0.50)',
-            boxShadow: '0 8px 22px rgba(0,0,0,0.45)',
-            pointerEvents: 'none',
-          }}>
-            <div style={{ fontWeight: 700, color: '#38bdf8', fontSize: '10.5px', marginBottom: '2px', display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
-              <span>{studentName}</span>
-              <span style={{ color: '#fbbf24' }}>[T] Chat</span>
-            </div>
-            <div>{talkBubble}</div>
-          </div>
-        </Html>
-      )}
     </group>
   );
 }

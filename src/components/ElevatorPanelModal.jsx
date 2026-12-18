@@ -42,7 +42,7 @@ export function ElevatorPanelModal() {
       onClick={(e) => e.stopPropagation()}
       style={{
         position: 'absolute',
-        bottom: '64px',
+        bottom: '84px',
         left: '50%',
         transform: 'translateX(-50%)',
         background: 'rgba(10, 15, 28, 0.90)',
@@ -53,7 +53,7 @@ export function ElevatorPanelModal() {
         boxShadow: '0 16px 40px rgba(0,0,0,0.6)',
         color: '#f8fafc',
         zIndex: 55,
-        minWidth: '300px',
+        width: 'min(320px, 92vw)',
         fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
       }}
     >

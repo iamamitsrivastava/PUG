@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>University Hostel Dormitory - Room 112</title>
     <style>
       * {
@@ -11,11 +11,15 @@
         margin: 0;
         padding: 0;
         user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
       }
       body, html, #root {
         width: 100%;
         height: 100%;
         overflow: hidden;
+        overscroll-behavior: none;
+        touch-action: none;
         background-color: #111;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       }

@@ -360,15 +360,10 @@ export const npcChatBridge = {
   _emit() {
     this.listeners.forEach((fn) => fn(this.activeNpc));
   },
-  openChat(npcMeta) {
-    this.activeNpc = npcMeta;
-    playerTelemetry.isChatOpen = true;
-    if (typeof document !== 'undefined' && document.pointerLockElement) {
-      try {
-        document.exitPointerLock();
-      } catch (_) {}
-    }
-    this._emit();
+  openChat() {
+    // NPC speaking/chat disabled
+    this.activeNpc = null;
+    playerTelemetry.isChatOpen = false;
   },
   closeChat() {
     this.activeNpc = null;
@@ -575,4 +570,85 @@ export function detectPlayerZone(x, y, z) {
     return { mode: 'corridor', zoneType: 'corridor', label: 'WING A CORRIDOR', wing: 'A', floorIdx };
   }
   return { mode: 'corridor', zoneType: 'corridor', label: 'WING B CORRIDOR', wing: 'B', floorIdx };
+}
+
+/**
+ * Shared Mobile & Touch Controls State (virtual analog joystick + action triggers + context hints)
+ */
+export function isTouchOrCompactViewport() {
+  if (typeof window === 'undefined') return false;
+  const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+  const hasTouch = 'ontouchstart' in window || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0);
+  return coarse || hasTouch || window.innerWidth <= 920;
+}
+
+export const mobileControls = {
+  joyX: 0, // -1 left .. +1 right
+  joyY: 0, // -1 backward .. +1 forward
+  joyMag: 0,
+  sprintLock: false,
+  jumpQueued: false,
+  touchModeEnabled: null, // null = auto detect, true/false = manual override
+  nearChair: false,
+  isSitting: false,
+  nearBed: false,
+  isSleeping: false,
+  listeners: new Set(),
+  subscribe(fn) {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  },
+  _emit() {
+    const snap = {
+      sprintLock: this.sprintLock,
+      touchModeEnabled: this.touchModeEnabled,
+      nearChair: this.nearChair,
+      isSitting: this.isSitting,
+      nearBed: this.nearBed,
+      isSleeping: this.isSleeping,
+    };
+    this.listeners.forEach((fn) => fn(snap));
+  },
+  setJoystick(x, y) {
+    this.joyX = x;
+    this.joyY = y;
+    this.joyMag = Math.min(1, Math.hypot(x, y));
+  },
+  toggleSprintLock() {
+    this.sprintLock = !this.sprintLock;
+    this._emit();
+  },
+  setTouchMode(enabled) {
+    this.touchModeEnabled = enabled;
+    this._emit();
+  },
+  triggerJump() {
+    this.jumpQueued = true;
+  },
+  setContextFlags({ nearChair, isSitting, nearBed, isSleeping }) {
+    if (
+      this.nearChair !== nearChair ||
+      this.isSitting !== isSitting ||
+      this.nearBed !== nearBed ||
+      this.isSleeping !== isSleeping
+    ) {
+      this.nearChair = nearChair;
+      this.isSitting = isSitting;
+      this.nearBed = nearBed;
+      this.isSleeping = isSleeping;
+      this._emit();
+    }
+  },
+};
+
+export function dispatchGameKey(code) {
+  if (typeof window === 'undefined') return;
+  try {
+    const downEvt = new KeyboardEvent('keydown', { code, key: code, bubbles: true, cancelable: true });
+    window.dispatchEvent(downEvt);
+    setTimeout(() => {
+      const upEvt = new KeyboardEvent('keyup', { code, key: code, bubbles: true, cancelable: true });
+      window.dispatchEvent(upEvt);
+    }, 60);
+  } catch (_) {}
 }

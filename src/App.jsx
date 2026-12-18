@@ -1,8 +1,9 @@
-import React, { Component, Suspense, lazy, useState } from 'react';
+import React, { Component, Suspense, lazy, useEffect, useState } from 'react';
 import { HostelMiniMap } from './components/HostelMiniMap';
-import { StudentChatModal } from './components/StudentChatModal';
 import { ElevatorPanelModal } from './components/ElevatorPanelModal';
 import { VendingMachineModal } from './components/VendingMachineModal';
+import { MobileControls } from './components/MobileControls';
+import { isTouchOrCompactViewport, mobileControls } from './utils/worldSimulation';
 
 const HostelExperience = lazy(() =>
   import('./components/HostelExperience').then((m) => ({ default: m.HostelExperience }))
@@ -49,6 +50,23 @@ class ErrorBoundary extends Component {
 
 export default function App() {
   const [currentFloor, setCurrentFloor] = useState(1);
+  const [compactHud, setCompactHud] = useState(() => (
+    mobileControls.touchModeEnabled !== null ? mobileControls.touchModeEnabled : isTouchOrCompactViewport()
+  ));
+
+  useEffect(() => {
+    const syncCompact = () => {
+      setCompactHud(
+        mobileControls.touchModeEnabled !== null ? mobileControls.touchModeEnabled : isTouchOrCompactViewport()
+      );
+    };
+    const unsub = mobileControls.subscribe(syncCompact);
+    window.addEventListener('resize', syncCompact);
+    return () => {
+      unsub();
+      window.removeEventListener('resize', syncCompact);
+    };
+  }, []);
 
   return (
     <div style={{ width: '100vw', height: '100vh', position: 'relative', overflow: 'hidden' }}>
@@ -80,46 +98,51 @@ export default function App() {
       {/* Clean Top Status Pill */}
       <div style={{
         position: 'absolute',
-        top: 20,
-        left: 24,
+        top: compactHud ? 'max(12px, env(safe-area-inset-top, 12px))' : 20,
+        left: compactHud ? 'max(12px, env(safe-area-inset-left, 12px))' : 24,
+        maxWidth: compactHud ? 'calc(100vw - 146px)' : 'none',
         zIndex: 10,
         pointerEvents: 'none',
         display: 'flex',
+        flexWrap: 'wrap',
         alignItems: 'center',
-        gap: '10px',
+        gap: compactHud ? '6px' : '10px',
         background: 'rgba(20, 24, 30, 0.85)',
         backdropFilter: 'blur(10px)',
-        padding: '8px 16px',
+        padding: compactHud ? '6px 10px' : '8px 16px',
         borderRadius: '12px',
         border: '1px solid rgba(255, 255, 255, 0.12)',
         boxShadow: '0 8px 32px rgba(0,0,0,0.4)'
       }}>
         <div style={{
-          width: '10px',
-          height: '10px',
+          width: '9px',
+          height: '9px',
           borderRadius: '50%',
           backgroundColor: '#3ebfd6',
-          boxShadow: '0 0 10px #3ebfd6'
+          boxShadow: '0 0 10px #3ebfd6',
+          flexShrink: 0,
         }} />
-        <span style={{ color: '#fff', fontSize: '14px', fontWeight: '700', letterSpacing: '0.5px' }}>
+        <span style={{ color: '#fff', fontSize: compactHud ? '11px' : '14px', fontWeight: '700', letterSpacing: '0.4px' }}>
           HOSTEL DORMITORY
         </span>
-        <span style={{ color: '#3ebfd6', fontSize: '11px', fontWeight: '600', padding: '2px 8px', background: 'rgba(62,191,214,0.15)', borderRadius: '6px' }}>
-          ROOM 112 & 114
-        </span>
-        <span style={{ color: '#fbbf24', fontSize: '11px', fontWeight: '700', padding: '2px 8px', background: 'rgba(251,191,36,0.15)', borderRadius: '6px', letterSpacing: '0.5px' }}>
-          {currentFloor === 0 ? 'GROUND FLOOR (0 / 7)' : `FLOOR ${currentFloor} / 7`}
+        {!compactHud && (
+          <span style={{ color: '#3ebfd6', fontSize: '11px', fontWeight: '600', padding: '2px 8px', background: 'rgba(62,191,214,0.15)', borderRadius: '6px' }}>
+            ROOM 112 & 114
+          </span>
+        )}
+        <span style={{ color: '#fbbf24', fontSize: compactHud ? '10px' : '11px', fontWeight: '700', padding: '2px 7px', background: 'rgba(251,191,36,0.15)', borderRadius: '6px', letterSpacing: '0.4px' }}>
+          {currentFloor === 0 ? 'GROUND (0 / 7)' : `FLOOR ${currentFloor} / 7`}
         </span>
       </div>
-
-      {/* Interactive Student Conversation Box ([T] near any NPC) */}
-      <StudentChatModal />
 
       {/* Interactive 8-Floor Elevator Keypad ([0/G, 1..7] inside Lift Cabin) */}
       <ElevatorPanelModal />
 
       {/* Interactive Crazzy Vending Machine Display Screen ([F] near machine) */}
       <VendingMachineModal />
+
+      {/* Full Mobile & Tablet Touch Controls (Joystick + Touch Look + Action Buttons) */}
+      <MobileControls />
 
       {/* Minimal Crosshair in Center */}
       <div style={{
@@ -134,37 +157,38 @@ export default function App() {
         pointerEvents: 'none'
       }} />
 
-      {/* Clean Bottom Controls Bar (Right-aligned to stay clear of Bottom-Left Minimap) */}
-      <div style={{
-        position: 'absolute',
-        bottom: 18,
-        right: 20,
-        zIndex: 10,
-        pointerEvents: 'none',
-        display: 'flex',
-        flexWrap: 'wrap',
-        justifyContent: 'flex-end',
-        gap: '10px',
-        background: 'rgba(15, 23, 42, 0.78)',
-        backdropFilter: 'blur(8px)',
-        padding: '6px 14px',
-        borderRadius: '10px',
-        border: '1px solid rgba(255, 255, 255, 0.1)',
-        color: '#cbd5e1',
-        fontSize: '11px',
-        fontWeight: '600',
-      }}>
-        <span><b style={{ color: '#38bdf8' }}>Click</b> Look</span>
-        <span><b style={{ color: '#38bdf8' }}>WASD</b> Move</span>
-        <span><b style={{ color: '#38bdf8' }}>Shift</b> Run</span>
-        <span><b style={{ color: '#38bdf8' }}>E</b> Sit Chair</span>
-        <span><b style={{ color: '#c084fc' }}>X</b> Sleep Bed</span>
-        <span><b style={{ color: '#34d399' }}>C</b> Cupboard</span>
-        <span><b style={{ color: '#fbbf24' }}>F</b> Doors / Vending / Lift</span>
-        <span><b style={{ color: '#38bdf8' }}>L</b> Lights</span>
-        <span><b style={{ color: '#38bdf8' }}>T</b> Chat</span>
-        <span><b style={{ color: '#38bdf8' }}>M</b> Campus Map</span>
-      </div>
+      {/* Clean Bottom Controls Bar (Desktop only; Mobile uses MobileControls touch joystick & buttons) */}
+      {!compactHud && (
+        <div style={{
+          position: 'absolute',
+          bottom: 18,
+          right: 20,
+          zIndex: 10,
+          pointerEvents: 'none',
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'flex-end',
+          gap: '10px',
+          background: 'rgba(15, 23, 42, 0.78)',
+          backdropFilter: 'blur(8px)',
+          padding: '6px 14px',
+          borderRadius: '10px',
+          border: '1px solid rgba(255, 255, 255, 0.1)',
+          color: '#cbd5e1',
+          fontSize: '11px',
+          fontWeight: '600',
+        }}>
+          <span><b style={{ color: '#38bdf8' }}>Click</b> Look</span>
+          <span><b style={{ color: '#38bdf8' }}>WASD</b> Move</span>
+          <span><b style={{ color: '#38bdf8' }}>Shift</b> Run</span>
+          <span><b style={{ color: '#38bdf8' }}>E</b> Sit Chair</span>
+          <span><b style={{ color: '#c084fc' }}>X</b> Sleep Bed</span>
+          <span><b style={{ color: '#34d399' }}>C</b> Cupboard</span>
+          <span><b style={{ color: '#fbbf24' }}>F</b> Doors / Vending / Lift</span>
+          <span><b style={{ color: '#38bdf8' }}>L</b> Lights</span>
+          <span><b style={{ color: '#38bdf8' }}>M</b> Campus Map</span>
+        </div>
+      )}
     </div>
   );
 }

@@ -107,42 +107,14 @@ export function playLandSound() {
 }
 
 /**
- * Speak short student NPC line using Web Speech API (with gentle fallback voice chime)
+ * NPC speaking disabled intentionally; cancels any active speech synthesis if present.
  */
-let _lastSpeechMs = 0;
-export function speakStudentLine(text, npcIndex = 0) {
-  const nowMs = Date.now();
-  if (nowMs - _lastSpeechMs < 1400) return;
-  _lastSpeechMs = nowMs;
-
+export function speakStudentLine() {
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try {
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.rate = 1.04;
-      utter.pitch = 0.88 + (npcIndex % 5) * 0.07;
-      utter.volume = 0.78;
-      window.speechSynthesis.speak(utter);
-      return;
-    } catch {
-      // Fall through to subtle chime
-    }
+    } catch (_) {}
   }
-
-  const ctx = ensureAudioContext();
-  if (!ctx || ctx.state !== 'running') return;
-  const now = ctx.currentTime;
-  const osc = ctx.createOscillator();
-  const g = ctx.createGain();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(340 + (npcIndex % 5) * 35, now);
-  osc.frequency.exponentialRampToValueAtTime(440 + (npcIndex % 5) * 35, now + 0.09);
-  g.gain.setValueAtTime(0.06, now);
-  g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-  osc.connect(g);
-  g.connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now + 0.13);
 }
 
 /**
