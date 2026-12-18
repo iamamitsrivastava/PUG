@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2048 1024" width="2048" height="1024">
+  <defs>
+    <filter id="plasterNoiseRight" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="4" result="noise" />
+      <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.04 0" result="coloredNoise"/>
+      <feBlend mode="multiply" in="SourceGraphic" in2="coloredNoise" />
+    </filter>
+  </defs>
+
+  <!-- 1. Rich Turquoise Wall Paint #38b6cd -->
+  <rect width="2048" height="1024" fill="#38b6cd"/>
+  <rect width="2048" height="1024" fill="#000000" opacity="0.03" filter="url(#plasterNoiseRight)"/>
+
+  <!-- Ambient shadow gradient -->
+  <rect x="1928" y="0" width="120" height="1024" fill="black" opacity="0.08"/>
+  <rect x="0" y="0" width="2048" height="60" fill="black" opacity="0.06"/>
+  <rect x="0" y="980" width="2048" height="44" fill="black" opacity="0.12"/>
+
+  <!-- 2. Centered Quote directly above the shelf of the table (Center is X: 1024) -->
+  <!-- "Life is collection of" on line 1, "Knowledge" on line 2 -->
+  <g transform="translate(1024, 185)" text-anchor="middle">
+    <text font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="64" font-weight="900" fill="#1b2128" letter-spacing="-0.5">
+      <tspan x="0" y="0">Life is collection of</tspan>
+      <tspan x="0" y="80">Knowledge</tspan>
+    </text>
+  </g>
+</svg>

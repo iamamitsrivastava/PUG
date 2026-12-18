@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2048 1024" width="2048" height="1024">
+  <!-- Base Turquoise Paint -->
+  <rect width="2048" height="1024" fill="#3ebfd6"/>
+  <rect width="2048" height="1024" fill="black" opacity="0.05"/>
+
+  <!-- Motivational Quote: "When there is a will, there is a way" -->
+  <g transform="translate(180, 160)">
+    <text font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="64" font-weight="900" fill="#202428" letter-spacing="-1">
+      <tspan x="0" y="0">When there is a will,</tspan>
+      <tspan x="0" y="76">there is a way</tspan>
+    </text>
+  </g>
+
+  <!-- Big Walking / Victorious Silhouette on the Right of the text -->
+  <g transform="translate(900, 210) scale(0.95)" fill="#202428">
+    <circle cx="50" cy="20" r="14"/>
+    <path d="M 40,38 L 32,105 L 68,105 L 60,38 Z"/>
+    <path d="M 35,100 L 15,160 L 5,210" fill="none" stroke="#202428" stroke-width="14" stroke-linecap="round"/>
+    <path d="M 65,100 L 80,155 L 105,210" fill="none" stroke="#202428" stroke-width="14" stroke-linecap="round"/>
+    <path d="M 38,48 L 18,85 L 10,120" fill="none" stroke="#202428" stroke-width="12" stroke-linecap="round"/>
+    <path d="M 62,48 L 85,85 L 95,120" fill="none" stroke="#202428" stroke-width="12" stroke-linecap="round"/>
+  </g>
+
+  <!-- Giant Zigzag Stairs graphic with bright yellow fill and climbing / running athlete -->
+  <!-- Stepped Yellow Polygon -->
+  <polygon points="
+    620,1024
+    620,570
+    700,570 700,520
+    780,520 780,470
+    860,470 860,420
+    940,420 940,370
+    1020,370 1020,1024"
+    fill="#F5B82E"
+  />
+
+  <!-- Bold Black Staircase Outline -->
+  <path d="
+    M 620,570 L 700,570 L 700,520 L 780,520 L 780,470 L 860,470 L 860,420 L 940,420 L 940,370 L 1020,370 L 1020,1024
+  " fill="none" stroke="#202428" stroke-width="12" stroke-linejoin="miter"/>
+
+  <!-- Running Athlete ascending stairs -->
+  <g transform="translate(710, 440) scale(0.7)" fill="#202428">
+    <circle cx="50" cy="25" r="14"/>
+    <path d="M 45,42 L 30,100 L 65,100 L 65,42 Z"/>
+    <!-- Dynamic running legs -->
+    <path d="M 35,95 L 0,140 L 15,185" fill="none" stroke="#202428" stroke-width="13" stroke-linecap="round"/>
+    <path d="M 60,95 L 100,120 L 135,160" fill="none" stroke="#202428" stroke-width="13" stroke-linecap="round"/>
+    <!-- Pumping arms -->
+    <path d="M 45,50 L 15,80 L 30,110" fill="none" stroke="#202428" stroke-width="11" stroke-linecap="round"/>
+    <path d="M 65,50 L 100,65 L 120,45" fill="none" stroke="#202428" stroke-width="11" stroke-linecap="round"/>
+  </g>
+
+  <!-- Swimming / Diving athlete below the stairs towards bottom -->
+  <g transform="translate(500, 480) scale(0.65)" fill="#202428">
+    <circle cx="20" cy="40" r="13"/>
+    <path d="M 32,38 L 95,50 L 90,68 L 30,55 Z"/>
+    <path d="M 90,52 L 140,40 L 175,35" fill="none" stroke="#202428" stroke-width="11" stroke-linecap="round"/>
+    <path d="M 92,65 L 140,80 L 180,95" fill="none" stroke="#202428" stroke-width="11" stroke-linecap="round"/>
+    <path d="M 30,42 L 0,25 L -30,20" fill="none" stroke="#202428" stroke-width="10" stroke-linecap="round"/>
+  </g>
+
+  <!-- Zip line / gymnast athlete hanging from rope above -->
+  <g transform="translate(530, 270) scale(0.65)" fill="#202428">
+    <!-- Slanted cable line -->
+    <line x1="-150" y1="-80" x2="150" y2="30" stroke="#202428" stroke-width="5"/>
+    <circle cx="0" cy="20" r="13"/>
+    <path d="M -5,35 L -10,85 L 15,85 L 10,35 Z"/>
+    <path d="M 0,35 L 5,-10" fill="none" stroke="#202428" stroke-width="10" stroke-linecap="round"/>
+    <path d="M -5,85 L -25,120 L -40,150" fill="none" stroke="#202428" stroke-width="11" stroke-linecap="round"/>
+    <path d="M 10,85 L 30,115 L 45,145" fill="none" stroke="#202428" stroke-width="11" stroke-linecap="round"/>
+  </g>
+</svg>

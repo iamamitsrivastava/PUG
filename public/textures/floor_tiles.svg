@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Solid grey matte base -->
+  <rect width="1024" height="1024" fill="#757B83"/>
+
+  <!-- 2x2 Large format ceramic/stone tile pattern -->
+  <!-- Tile 1 (top-left) -->
+  <rect x="12" y="12" width="488" height="488" fill="#7A8088"/>
+  <!-- Tile 2 (top-right) -->
+  <rect x="524" y="12" width="488" height="488" fill="#787E86"/>
+  <!-- Tile 3 (bottom-left) -->
+  <rect x="12" y="524" width="488" height="488" fill="#767C84"/>
+  <!-- Tile 4 (bottom-right) -->
+  <rect x="524" y="524" width="488" height="488" fill="#7C828A"/>
+
+  <!-- Subtle natural mottled stone speckles -->
+  <g fill="#686E76" opacity="0.4">
+    <circle cx="120" cy="80" r="3"/>
+    <circle cx="340" cy="220" r="4"/>
+    <circle cx="410" cy="110" r="2"/>
+    <circle cx="210" cy="380" r="5"/>
+    <circle cx="680" cy="150" r="4"/>
+    <circle cx="890" cy="320" r="3"/>
+    <circle cx="750" cy="410" r="4"/>
+    <circle cx="180" cy="620" r="3"/>
+    <circle cx="390" cy="810" r="5"/>
+    <circle cx="280" cy="940" r="4"/>
+    <circle cx="630" cy="690" r="3"/>
+    <circle cx="840" cy="780" r="4"/>
+    <circle cx="720" cy="910" r="3"/>
+  </g>
+  <g fill="#8E949C" opacity="0.35">
+    <circle cx="150" cy="190" r="3"/>
+    <circle cx="280" cy="140" r="4"/>
+    <circle cx="440" cy="330" r="3"/>
+    <circle cx="130" cy="420" r="4"/>
+    <circle cx="620" cy="250" r="5"/>
+    <circle cx="820" cy="180" r="3"/>
+    <circle cx="910" cy="450" r="4"/>
+    <circle cx="230" cy="740" r="4"/>
+    <circle cx="350" cy="620" r="3"/>
+    <circle cx="440" cy="930" r="3"/>
+    <circle cx="690" cy="840" r="4"/>
+    <circle cx="890" cy="650" r="4"/>
+    <circle cx="790" cy="960" r="3"/>
+  </g>
+
+  <!-- Grout lines (dark grey recessed joints) -->
+  <rect x="0" y="500" width="1024" height="24" fill="#585D64"/>
+  <rect x="500" y="0" width="24" height="1024" fill="#585D64"/>
+  <rect x="0" y="0" width="12" height="1024" fill="#585D64"/>
+  <rect x="1012" y="0" width="12" height="1024" fill="#585D64"/>
+  <rect x="0" y="0" width="1024" height="12" fill="#585D64"/>
+  <rect x="0" y="1012" width="1024" height="12" fill="#585D64"/>
+</svg>

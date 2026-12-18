@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2048 1024" width="2048" height="1024">
+  <!-- Base Turquoise Paint matching reference photo: Parul University Hostel Cyan #46C7DE / #3dbcd4 -->
+  <rect width="2048" height="1024" fill="#3ebfd6"/>
+
+  <!-- Subtle wall plaster shading / gradient -->
+  <defs>
+    <linearGradient id="wallShade" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.12"/>
+      <stop offset="70%" stop-color="#000000" stop-opacity="0.0"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.15"/>
+    </linearGradient>
+  </defs>
+  <rect width="2048" height="1024" fill="url(#wallShade)"/>
+
+  <!-- Motivational Quote: "Believe you can and you're halfway there" -->
+  <!-- Bold modern sans-serif typography matching reference photo exactly -->
+  <g transform="translate(140, 160)">
+    <text font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="64" font-weight="900" fill="#202428" letter-spacing="-1">
+      <tspan x="0" y="0">Believe you can and</tspan>
+      <tspan x="0" y="76">you're halfway there</tspan>
+    </text>
+  </g>
+
+  <!-- Athletes on the left top & middle: Gymnast / Bar hanging figure -->
+  <g fill="#202428">
+    <!-- Pull-up / Calisthenics hanging athlete on bar -->
+    <path d="M 60,185 L 140,185 M 75,185 Q 85,210 95,225 L 115,220 L 130,240 L 120,255 L 100,240 L 80,260 L 65,250 Z" stroke="#202428" stroke-width="8" stroke-linecap="round"/>
+    <!-- Head -->
+    <circle cx="85" cy="195" r="10"/>
+
+    <!-- Running / leaping athlete towards middle -->
+    <g transform="translate(260, 240) scale(0.65)">
+      <!-- Head -->
+      <circle cx="95" cy="30" r="14"/>
+      <!-- Torso -->
+      <path d="M 85,45 L 60,110 L 90,130 L 115,65 Z"/>
+      <!-- Arms -->
+      <path d="M 105,55 L 140,75 L 160,60" fill="none" stroke="#202428" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 75,60 L 40,85 L 20,70" fill="none" stroke="#202428" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Legs (mid-stride jumping forward) -->
+      <path d="M 65,115 L 25,160 L 45,210" fill="none" stroke="#202428" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 90,125 L 140,150 L 180,140" fill="none" stroke="#202428" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+
+    <!-- Hurdle / diving athlete above staircase -->
+    <g transform="translate(440, 360) scale(0.7)">
+      <circle cx="60" cy="40" r="13"/>
+      <path d="M 60,55 L 85,110 L 110,100 L 80,50 Z"/>
+      <path d="M 70,60 L 110,40 L 135,55" fill="none" stroke="#202428" stroke-width="11" stroke-linecap="round"/>
+      <path d="M 60,70 L 35,90 L 10,75" fill="none" stroke="#202428" stroke-width="11" stroke-linecap="round"/>
+      <path d="M 90,110 L 130,135 L 175,120" fill="none" stroke="#202428" stroke-width="12" stroke-linecap="round"/>
+      <path d="M 80,105 L 50,145 L 30,190" fill="none" stroke="#202428" stroke-width="12" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- Big Yellow Stepped Geometric Graphic ("Staircase of Success") -->
+  <!-- Matching photo: yellow solid stepped block with black bold outline and ascending athletes -->
+  <g id="staircaseSection">
+    <!-- Stepped block filled with vibrant warm yellow #F3B728 -->
+    <polygon points="
+      250,550
+      320,550 320,490
+      390,490 390,430
+      460,430 460,550
+      460,1024 250,1024"
+      fill="#F5B82E"
+    />
+    
+    <!-- Next ascending yellow stepped structure towards right -->
+    <polygon points="
+      390,550
+      550,550 550,460
+      630,460 630,400
+      710,400 710,1024
+      390,1024"
+      fill="#F5B82E"
+    />
+
+    <!-- Black zigzag staircase profile steps on top of yellow block -->
+    <path d="
+      M 250,550 L 320,550 L 320,490 L 390,490 L 390,430 L 460,430 L 460,490 L 550,490 L 550,440 L 630,440 L 630,380 L 720,380 L 720,550
+    " fill="none" stroke="#202428" stroke-width="12" stroke-linejoin="miter"/>
+
+    <!-- Figures climbing the stairs -->
+    <!-- Figure 1 on lower step -->
+    <g transform="translate(330, 470) scale(0.48)">
+      <circle cx="40" cy="20" r="13"/>
+      <path d="M 40,35 L 35,90 L 55,90 L 55,35 Z" fill="#202428"/>
+      <path d="M 35,90 L 20,135 L 5,135" fill="none" stroke="#202428" stroke-width="11" stroke-linecap="round"/>
+      <path d="M 50,90 L 65,120 L 85,120" fill="none" stroke="#202428" stroke-width="11" stroke-linecap="round"/>
+      <path d="M 40,45 L 65,70 L 75,95" fill="none" stroke="#202428" stroke-width="10" stroke-linecap="round"/>
+    </g>
+
+    <!-- Figure 2 jumping/stepping up onto high block -->
+    <g transform="translate(420, 370) scale(0.52)">
+      <circle cx="50" cy="20" r="13"/>
+      <path d="M 50,35 L 45,95 L 65,95 L 65,35 Z" fill="#202428"/>
+      <path d="M 45,90 L 20,115 L 10,145" fill="none" stroke="#202428" stroke-width="11" stroke-linecap="round"/>
+      <path d="M 60,90 L 85,110 L 95,145" fill="none" stroke="#202428" stroke-width="11" stroke-linecap="round"/>
+      <path d="M 55,45 L 85,55 L 105,35" fill="none" stroke="#202428" stroke-width="10" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- Far section of the left wall (towards window) -->
+  <g transform="translate(800, 200)">
+    <!-- Another climbing athlete silhouette -->
+    <g transform="scale(0.55)">
+      <circle cx="50" cy="30" r="14"/>
+      <path d="M 50,45 L 45,100 L 65,100 L 65,45 Z" fill="#202428"/>
+      <path d="M 45,95 L 30,140 L 15,145" fill="none" stroke="#202428" stroke-width="11" stroke-linecap="round"/>
+      <path d="M 60,95 L 80,125 L 105,130" fill="none" stroke="#202428" stroke-width="11" stroke-linecap="round"/>
+      <path d="M 55,55 L 85,35 L 110,25" fill="none" stroke="#202428" stroke-width="10" stroke-linecap="round"/>
+      <!-- Zigzag climbing stairs pattern -->
+      <path d="M 0,145 L 40,145 L 40,115 L 90,115 L 90,85 L 140,85 L 140,55" fill="none" stroke="#202428" stroke-width="8"/>
+    </g>
+  </g>
+</svg>
