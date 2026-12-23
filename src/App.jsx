@@ -3,6 +3,7 @@ import { HostelMiniMap } from './components/HostelMiniMap';
 import { ElevatorPanelModal } from './components/ElevatorPanelModal';
 import { VendingMachineModal } from './components/VendingMachineModal';
 import { MobileControls } from './components/MobileControls';
+import { PerformanceWeatherHud } from './components/PerformanceWeatherHud';
 import { isTouchOrCompactViewport, mobileControls } from './utils/worldSimulation';
 
 const HostelExperience = lazy(() =>
@@ -144,6 +145,9 @@ export default function App() {
       {/* Full Mobile & Tablet Touch Controls (Joystick + Touch Look + Action Buttons) */}
       <MobileControls />
 
+      {/* Real-Time Clock, Weather, Live FPS/Draw-Call Telemetry & Adaptive Quality Presets */}
+      <PerformanceWeatherHud />
+
       {/* Minimal Crosshair in Center */}
       <div style={{
         position: 'absolute',
@@ -178,9 +182,11 @@ export default function App() {
           fontSize: '11px',
           fontWeight: '600',
         }}>
-          <span><b style={{ color: '#38bdf8' }}>Click</b> Look</span>
+          <span><b style={{ color: '#38bdf8' }}>Drag / Click</b> Look Up & Orbit</span>
+          <span><b style={{ color: '#38bdf8' }}>Scroll</b> Zoom</span>
           <span><b style={{ color: '#38bdf8' }}>WASD</b> Move</span>
-          <span><b style={{ color: '#38bdf8' }}>Shift</b> Run</span>
+          <span><b style={{ color: '#38bdf8' }}>Shift</b> Sprint</span>
+          <span><b style={{ color: '#94a3b8' }}>V / Ctrl</b> Crouch</span>
           <span><b style={{ color: '#38bdf8' }}>E</b> Sit Chair</span>
           <span><b style={{ color: '#c084fc' }}>X</b> Sleep Bed</span>
           <span><b style={{ color: '#34d399' }}>C</b> Cupboard</span>

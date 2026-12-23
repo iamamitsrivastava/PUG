@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { Reflector } from 'three-stdlib';
 import { RigidBody, CuboidCollider } from '@react-three/rapier';
+import { graphicsBridge } from '../utils/graphicsSettings';
 
 const _wPos = new THREE.Vector3();
 const _mirrorNormal = new THREE.Vector3();
@@ -54,29 +55,36 @@ export function RealTimeMirror({
   const worldPosRef = useRef(null);
   const worldNormalRef = useRef(null);
   const [reflectActive, setReflectActive] = useState(false);
+  const [mirrorRes, setMirrorRes] = useState(() => graphicsBridge.getPreset().mirrorRes || 0);
   const reflectActiveRef = useRef(false);
+
+  useEffect(() => {
+    return graphicsBridge.subscribe(() => {
+      setMirrorRes(graphicsBridge.getPreset().mirrorRes || 0);
+    });
+  }, []);
 
   const mirrorCenterY = 1.05 + mirrorHeight / 2;
   const switchboardY = (tableHeight + 1.05) / 2;
 
-  // Create HD 1024x1024 planar Reflector only while player is nearby & in front of mirror
+  // Create adaptive planar Reflector only while player is nearby, facing mirror, and preset enables live mirror
   const reflectorMesh = useMemo(() => {
-    if (!reflectActive) return null;
+    if (!reflectActive || mirrorRes <= 0) return null;
     try {
       const geometry = new THREE.PlaneGeometry(mirrorWidth, mirrorHeight);
       const reflector = new Reflector(geometry, {
         clipBias: 0.002,
-        textureWidth: 1024,
-        textureHeight: 1024,
+        textureWidth: mirrorRes,
+        textureHeight: mirrorRes,
         color: 0xd0d8de,
-        multisample: 4,
+        multisample: mirrorRes >= 1024 ? 2 : 0,
       });
       reflector.position.set(0, 0, 0.009);
       return reflector;
     } catch {
       return null;
     }
-  }, [reflectActive, mirrorWidth, mirrorHeight]);
+  }, [reflectActive, mirrorRes, mirrorWidth, mirrorHeight]);
 
   useEffect(() => {
     return () => {
@@ -104,9 +112,9 @@ export function RealTimeMirror({
     const distSq = dx * dx + dz * dz;
 
     let shouldReflect = false;
-    if (distSq < 42.25) { // 6.5m range
+    if (mirrorRes > 0 && Math.abs(p[1] - worldPosRef.current.y) < 2.2 && distSq < 20.25) { // 4.5m range
       _toPlayer.set(dx, 0, dz).normalize();
-      const inFront = _toPlayer.dot(worldNormalRef.current) > -0.15;
+      const inFront = _toPlayer.dot(worldNormalRef.current) > 0.02;
       shouldReflect = inFront;
     }
 

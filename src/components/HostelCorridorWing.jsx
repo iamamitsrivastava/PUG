@@ -7,6 +7,7 @@ import { getHostelTextures, getPlaqueMaterial } from '../utils/hostelTextures';
 import { HostelRoomUnit } from './HostelRoomUnit';
 import { HostelVendingMachine } from './HostelVendingMachine';
 import { doorRegistry, FLOOR_HEIGHT } from '../utils/worldSimulation';
+import { graphicsBridge } from '../utils/graphicsSettings';
 
 const _wPos = new THREE.Vector3();
 const _camDir = new THREE.Vector3();
@@ -176,14 +177,17 @@ function CorridorRoomBay({
         setIsNear(nextNear);
       }
 
-      // Lazy stream room interior colliders & furniture only near the player (hysteresis prevents thrashing)
+      // Lazy stream room interior colliders & furniture only close to the player or if door is open
       const absDx = Math.abs(dx);
       const absDy = Math.abs(dy);
       const absDz = Math.abs(dz);
-      if (!interiorMountedRef.current && isActiveFloor && absDy < 4.5 && absDx < 18.5 && absDz < 23.5) {
+      const range = graphicsBridge.getPreset().interiorDist || 10.5;
+      const shouldMount = isActiveFloor && absDy < 2.8 && ((absDx < range && absDz < range + 2.5) || (isOpenRef.current && absDx < range + 4 && absDz < range + 5));
+      const shouldKeep = isActiveFloor && absDy < 4.2 && (absDx < range + 4.5 && absDz < range + 6.5);
+      if (!interiorMountedRef.current && shouldMount) {
         interiorMountedRef.current = true;
         setInteriorMounted(true);
-      } else if (interiorMountedRef.current && (!isActiveFloor || absDy > 6.5 || absDx > 24.5 || absDz > 28.5)) {
+      } else if (interiorMountedRef.current && !shouldKeep) {
         interiorMountedRef.current = false;
         setInteriorMounted(false);
       }
@@ -283,10 +287,10 @@ function CorridorRoomBay({
             >
               <boxGeometry args={[0.90, 1.88, 0.04]} />
             </mesh>
-            <mesh position={[0.82, 0.95, 0.035]} material={A.handleChromeMat} castShadow>
+            <mesh position={[0.82, 0.95, 0.035]} material={A.handleChromeMat}>
               <boxGeometry args={[0.03, 0.14, 0.02]} />
             </mesh>
-            <mesh position={[0.79, 0.95, 0.045]} material={A.handleChromeMat} castShadow>
+            <mesh position={[0.79, 0.95, 0.045]} material={A.handleChromeMat}>
               <boxGeometry args={[0.08, 0.02, 0.03]} />
             </mesh>
           </group>

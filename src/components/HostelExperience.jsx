@@ -17,6 +17,7 @@ import { HostelElevator } from './HostelElevator';
 import { HostelWestLobby, HostelWestStaircase, OutdoorCampusBackdrop } from './HostelWestLobby';
 import { AzadCampusExterior } from './AzadCampusExterior';
 import { StudentNPCs } from './StudentNPCs';
+import { AtmosphereWeatherSystem } from './AtmosphereWeatherSystem';
 import {
   roomControlRegistry,
   toggleLightAtPosition,
@@ -26,6 +27,8 @@ import {
   WING_B_Z,
   getFloorRooms,
 } from '../utils/worldSimulation';
+import { graphicsBridge } from '../utils/graphicsSettings';
+import { updateTextureAnisotropy } from '../utils/hostelTextures';
 
 const _camDir = new THREE.Vector3();
 
@@ -240,6 +243,22 @@ export function HostelExperience({ onFloorChange = null }) {
   const playerPosRef = useRef([0, FLOOR_HEIGHT + 0.85, 0]);
   const [activeFloorIdx, setActiveFloorIdx] = useState(1);
   const [adjFloorReady, setAdjFloorReady] = useState(false);
+  const [gfxState, setGfxState] = useState(() => ({
+    presetId: graphicsBridge.presetId,
+    targetDpr: graphicsBridge.getTargetDpr(),
+    preset: graphicsBridge.getPreset(),
+  }));
+
+  useEffect(() => {
+    return graphicsBridge.subscribe((snap) => {
+      setGfxState({
+        presetId: snap.presetId,
+        targetDpr: snap.targetDpr,
+        preset: graphicsBridge.getPreset(),
+      });
+      updateTextureAnisotropy(graphicsBridge.maxGpuAnisotropy);
+    });
+  }, []);
 
   // Stagger-load adjacent floor after initial Floor 1 boot so frame-0 startup is instant
   useEffect(() => {
@@ -300,62 +319,37 @@ export function HostelExperience({ onFloorChange = null }) {
 
   return (
     <Canvas
-      shadows
-      camera={{ position: [0, FLOOR_HEIGHT + 1.8, 1.0], fov: 60 }}
-      dpr={[1, 1.5]}
+      shadows={gfxState.preset.shadows}
+      camera={{ position: [0, FLOOR_HEIGHT + 1.8, 1.0], fov: 60, near: 0.12, far: 360 }}
+      dpr={gfxState.targetDpr}
       gl={{
-        antialias: true,
+        antialias: gfxState.presetId !== 'low',
         alpha: false,
         powerPreference: 'high-performance',
         precision: 'highp',
         depth: true
       }}
       onCreated={({ gl }) => {
-        gl.shadowMap.enabled = true;
+        gl.shadowMap.enabled = gfxState.preset.shadows;
         gl.shadowMap.type = THREE.PCFSoftShadowMap;
         gl.outputColorSpace = THREE.SRGBColorSpace;
         gl.toneMapping = THREE.ACESFilmicToneMapping;
         gl.toneMappingExposure = 1.12;
+        graphicsBridge.setGpuInfo(gl);
+        updateTextureAnisotropy(gl.capabilities?.getMaxAnisotropy?.() || 8);
       }}
       style={{ width: '100%', height: '100%' }}
     >
-      <color attach="background" args={['#7cb5e8']} />
-
-      {/* Local Procedural Daytime IBL Environment (Natural azure sky & crisp concrete/glass highlights) */}
-      <Environment resolution={256} frames={1}>
+      {/* Local Procedural IBL Environment (Crisp reflections on wet roads, concrete, glass & skin) */}
+      <Environment resolution={gfxState.preset.envRes || 256} frames={1}>
         <Lightformer form="rect" intensity={2.4} position={[0, 8, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[22, 22, 1]} color="#f0f7ff" />
         <Lightformer form="rect" intensity={2.0} position={[48, 8, 16]} rotation={[0, -Math.PI / 2, 0]} scale={[26, 8, 1]} color="#fff7eb" />
         <Lightformer form="rect" intensity={1.6} position={[-12, 4, -6]} rotation={[0, Math.PI / 2, 0]} scale={[18, 6, 1]} color="#e0f2fe" />
         <Lightformer form="rect" intensity={0.85} position={[0, -5, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[20, 20, 1]} color="#576a4a" />
       </Environment>
 
-      <ambientLight intensity={light112On ? 0.56 : 0.24} color="#f5f8fc" />
-
-      {/* Crisp Natural Daytime Sunlight casting soft shadows across AZAD A&B, AZAD C&D & Grass Lawn */}
-      <directionalLight
-        position={[65, 48, 24]}
-        intensity={light112On ? 2.15 : 0.55}
-        color="#fff8ee"
-        castShadow
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
-        shadow-camera-near={1}
-        shadow-camera-far={165}
-        shadow-camera-left={-75}
-        shadow-camera-right={75}
-        shadow-camera-top={75}
-        shadow-camera-bottom={-75}
-        shadow-bias={-0.0003}
-      />
-
-      <hemisphereLight
-        skyColor="#90c4f2"
-        groundColor="#5c6c46"
-        intensity={light112On ? 0.68 : 0.24}
-      />
-
-      {/* Atmospheric azure distance haze preserving distant AZAD (C, D) readability */}
-      <fog attach="fog" args={['#9ec8ec', 110, 245]} />
+      {/* Real-Time Clock Sky Dome, 3D Drifting Clouds, Dynamic Weather Rain & Texel-Snapped Shadows */}
+      <AtmosphereWeatherSystem playerPosRef={playerPosRef} qualityPreset={gfxState.preset} />
 
       <Suspense fallback={null}>
         <Physics gravity={[0, -9.81, 0]}>

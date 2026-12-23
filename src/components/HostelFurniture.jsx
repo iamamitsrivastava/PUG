@@ -68,16 +68,16 @@ export function HostelDesk({
       </mesh>
 
       <group>
-        <mesh position={[-length / 2 + 0.05, height / 2 - topThick, width / 2 - 0.05]} material={M.metalMaterial} castShadow>
+        <mesh position={[-length / 2 + 0.05, height / 2 - topThick, width / 2 - 0.05]} material={M.metalMaterial}>
           <boxGeometry args={[legThick, height - topThick, legThick]} />
         </mesh>
-        <mesh position={[length / 2 - 0.05, height / 2 - topThick, width / 2 - 0.05]} material={M.metalMaterial} castShadow>
+        <mesh position={[length / 2 - 0.05, height / 2 - topThick, width / 2 - 0.05]} material={M.metalMaterial}>
           <boxGeometry args={[legThick, height - topThick, legThick]} />
         </mesh>
-        <mesh position={[-length / 2 + 0.05, height / 2 - topThick, -width / 2 + 0.05]} material={M.metalMaterial} castShadow>
+        <mesh position={[-length / 2 + 0.05, height / 2 - topThick, -width / 2 + 0.05]} material={M.metalMaterial}>
           <boxGeometry args={[legThick, height - topThick, legThick]} />
         </mesh>
-        <mesh position={[length / 2 - 0.05, height / 2 - topThick, -width / 2 + 0.05]} material={M.metalMaterial} castShadow>
+        <mesh position={[length / 2 - 0.05, height / 2 - topThick, -width / 2 + 0.05]} material={M.metalMaterial}>
           <boxGeometry args={[legThick, height - topThick, legThick]} />
         </mesh>
         <mesh position={[0, height / 2, -width / 2 + 0.03]} material={M.topMaterial}>
@@ -87,7 +87,7 @@ export function HostelDesk({
 
       {hasUpperShelf && (
         <group position={[0, height + 0.95, -width / 2 + 0.18]}>
-          <mesh position={[0, 0, 0]} material={M.shelfWood} castShadow receiveShadow>
+          <mesh position={[0, 0, 0]} material={M.shelfWood} receiveShadow>
             <boxGeometry args={[length, 0.03, 0.35]} />
           </mesh>
           <mesh position={[-length / 2 + 0.02, 0.25, 0]} material={M.shelfWood}>
@@ -96,16 +96,16 @@ export function HostelDesk({
           <mesh position={[length / 2 - 0.02, 0.25, 0]} material={M.shelfWood}>
             <boxGeometry args={[0.03, 0.5, 0.35]} />
           </mesh>
-          <mesh position={[0, 0.5, 0]} material={M.shelfWood} castShadow>
+          <mesh position={[0, 0.5, 0]} material={M.shelfWood}>
             <boxGeometry args={[length, 0.03, 0.35]} />
           </mesh>
-          <mesh position={[-0.4, 0.14, 0]} rotation={[0, 0.15, 0]} material={M.bagMat} castShadow>
+          <mesh position={[-0.4, 0.14, 0]} rotation={[0, 0.15, 0]} material={M.bagMat}>
             <boxGeometry args={[0.38, 0.24, 0.25]} />
           </mesh>
-          <mesh position={[0.4, 0.12, 0]} rotation={[0, 0, 0.1]} material={M.bookGreenMat} castShadow>
+          <mesh position={[0.4, 0.12, 0]} rotation={[0, 0, 0.1]} material={M.bookGreenMat}>
             <boxGeometry args={[0.12, 0.22, 0.2]} />
           </mesh>
-          <mesh position={[0.55, 0.11, 0]} material={M.bookRedMat} castShadow>
+          <mesh position={[0.55, 0.11, 0]} material={M.bookRedMat}>
             <boxGeometry args={[0.15, 0.2, 0.2]} />
           </mesh>
         </group>
@@ -113,21 +113,21 @@ export function HostelDesk({
 
       {hasLaptop && (
         <group position={[-0.2, height, 0.02]} rotation={[0, 0.05, 0]}>
-          <mesh position={[0, 0.01, 0]} material={M.laptopBaseMat} castShadow>
+          <mesh position={[0, 0.01, 0]} material={M.laptopBaseMat}>
             <boxGeometry args={[0.34, 0.015, 0.24]} />
           </mesh>
           <group position={[0, 0.015, -0.11]} rotation={[-0.35, 0, 0]}>
-            <mesh position={[0, 0.11, 0]} material={M.laptopLidMat} castShadow>
+            <mesh position={[0, 0.11, 0]} material={M.laptopLidMat}>
               <boxGeometry args={[0.34, 0.22, 0.01]} />
             </mesh>
             <mesh position={[0, 0.11, 0.006]} material={M.screenMat}>
               <planeGeometry args={[0.31, 0.19]} />
             </mesh>
           </group>
-          <mesh position={[0.26, 0.008, 0.04]} material={M.mouseMat} castShadow>
+          <mesh position={[0.26, 0.008, 0.04]} material={M.mouseMat}>
             <boxGeometry args={[0.06, 0.015, 0.09]} />
           </mesh>
-          <mesh position={[-0.55, 0.006, 0.05]} rotation={[0, -0.1, 0]} material={M.notebookMat} castShadow>
+          <mesh position={[-0.55, 0.006, 0.05]} rotation={[0, -0.1, 0]} material={M.notebookMat}>
             <boxGeometry args={[0.22, 0.012, 0.28]} />
           </mesh>
         </group>
@@ -187,16 +187,16 @@ export function HostelChair({
           <boxGeometry args={[0.42, 0.44, 0.03]} />
         </mesh>
 
-        <mesh position={[-0.18, 0.22, 0.17]} rotation={[0.06, 0, -0.06]} material={legMat} castShadow>
+        <mesh position={[-0.18, 0.22, 0.17]} rotation={[0.06, 0, -0.06]} material={legMat}>
           <cylinderGeometry args={[0.014, 0.012, 0.44]} />
         </mesh>
-        <mesh position={[0.18, 0.22, 0.17]} rotation={[0.06, 0, 0.06]} material={legMat} castShadow>
+        <mesh position={[0.18, 0.22, 0.17]} rotation={[0.06, 0, 0.06]} material={legMat}>
           <cylinderGeometry args={[0.014, 0.012, 0.44]} />
         </mesh>
-        <mesh position={[-0.18, 0.22, -0.17]} rotation={[-0.06, 0, -0.06]} material={legMat} castShadow>
+        <mesh position={[-0.18, 0.22, -0.17]} rotation={[-0.06, 0, -0.06]} material={legMat}>
           <cylinderGeometry args={[0.014, 0.012, 0.44]} />
         </mesh>
-        <mesh position={[0.18, 0.22, -0.17]} rotation={[-0.06, 0, 0.06]} material={legMat} castShadow>
+        <mesh position={[0.18, 0.22, -0.17]} rotation={[-0.06, 0, 0.06]} material={legMat}>
           <cylinderGeometry args={[0.014, 0.012, 0.44]} />
         </mesh>
       </group>

@@ -77,6 +77,7 @@ export function MobileControls() {
   const [autoMobile, setAutoMobile] = useState(() => isTouchOrCompactViewport());
   const [ctxSnap, setCtxSnap] = useState(() => ({
     sprintLock: mobileControls.sprintLock,
+    crouchToggle: mobileControls.crouchToggle,
     touchModeEnabled: mobileControls.touchModeEnabled,
     nearChair: mobileControls.nearChair,
     isSitting: mobileControls.isSitting,
@@ -176,7 +177,7 @@ export function MobileControls() {
           }}
           style={{
             position: 'absolute',
-            top: 20,
+            bottom: 62,
             right: 20,
             zIndex: 18,
             background: showControls ? 'rgba(56, 189, 248, 0.24)' : 'rgba(15, 23, 42, 0.84)',
@@ -357,8 +358,15 @@ export function MobileControls() {
               />
             </div>
 
-            {/* Bottom Row: Jump */}
-            <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+            {/* Bottom Row: Crouch + Jump */}
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <ActionButton
+                label={ctxSnap.crouchToggle ? 'STAND' : 'CROUCH'}
+                subLabel="V"
+                accent="#94a3b8"
+                active={ctxSnap.crouchToggle}
+                onPress={() => mobileControls.toggleCrouch()}
+              />
               <ActionButton
                 label="JUMP"
                 subLabel="SPACE"

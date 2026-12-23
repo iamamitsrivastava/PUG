@@ -1247,7 +1247,7 @@ export function PlayerCharacterModel({
   const P = useRef();
   P.current = { isMoving, isRunning, isSitting, sitProgress, isSleeping, sleepStage, gaitSpeed };
 
-  const ST = useRef({ move: 0, run: 0, sit: 0, lie: 0, climbUp: 0, climbDown: 0, phase: 0, nextBlink: 2, blinkT: -1, wasMoving: false });
+  const ST = useRef({ move: 0, run: 0, sit: 0, lie: 0, crouch: 0, air: 0, climbUp: 0, climbDown: 0, phase: 0, nextBlink: 2, blinkT: -1, wasMoving: false });
 
   const R = {
     pelvis: useRef(), spine: useRef(), torso: useRef(), neck: useRef(), head: useRef(),
@@ -1268,9 +1268,12 @@ export function PlayerCharacterModel({
     const liveSleeping = (motionRef && motionRef.current.isSleeping !== undefined) ? motionRef.current.isSleeping : p.isSleeping;
     const liveSleepStage = (motionRef && motionRef.current.sleepStage !== undefined) ? motionRef.current.sleepStage : p.sleepStage;
     const liveStairDir = (motionRef && motionRef.current.stairDir !== undefined) ? motionRef.current.stairDir : 0;
+    const liveCrouching = Boolean(motionRef && motionRef.current.isCrouching);
+    const liveAirborne = Boolean(motionRef && motionRef.current.isAirborne);
 
     const lying = liveSleeping && liveSleepStage === 2;
     const sitting = (liveSitting || (liveSleeping && liveSleepStage === 1)) && !lying;
+    const crouching = liveCrouching && !sitting && !lying;
     const moving = liveMoving && !sitting && !lying;
 
     // Instant step-off response: when W/A/S/D is pressed, snap initial stride immediately so legs move on frame 1!
@@ -1283,16 +1286,18 @@ export function PlayerCharacterModel({
     S.wasMoving = moving;
 
     S.move = MU.damp(S.move, moving ? 1 : 0, moving ? 28 : 12, dt);
-    S.run = MU.damp(S.run, moving && liveRunning ? 1 : 0, 12, dt);
+    S.run = MU.damp(S.run, moving && liveRunning && !crouching ? 1 : 0, 12, dt);
     S.sit = MU.damp(S.sit, sitting ? (p.sitProgress > 0 ? p.sitProgress : 1) : 0, lying ? 4.2 : 8, dt);
     S.lie = MU.damp(S.lie, lying ? 1 : 0, 3.8, dt);
+    S.crouch = MU.damp(S.crouch, crouching ? 1 : 0, 10, dt);
+    S.air = MU.damp(S.air, liveAirborne && !sitting && !lying ? 1 : 0, 12, dt);
     S.climbUp = MU.damp(S.climbUp, moving && liveStairDir > 0 ? 1 : 0, 11, dt);
     S.climbDown = MU.damp(S.climbDown, moving && liveStairDir < 0 ? 1 : 0, 11, dt);
-    const m = S.move, r = S.run, sit = S.sit, lie = S.lie, cUp = S.climbUp, cDown = S.climbDown;
+    const m = S.move, r = S.run, sit = S.sit, lie = S.lie, cr = S.crouch, air = S.air, cUp = S.climbUp, cDown = S.climbDown;
     const idle = (1 - m) * (1 - lie);
 
     const stairTempo = 1 + 0.14 * cUp + 0.22 * cDown;
-    S.phase += dt * MU.lerp(7.5, 12.5, r) * stairTempo * p.gaitSpeed * (moving ? 1 : m);
+    S.phase += dt * MU.lerp(7.5, 12.8, r) * (1 - 0.24 * cr) * stairTempo * p.gaitSpeed * (moving ? 1 : m) * (1 - 0.65 * air);
     const ph = S.phase;
     const s1 = Math.sin(ph), c1 = Math.cos(ph);
 
@@ -1331,25 +1336,25 @@ export function PlayerCharacterModel({
     const walkDy = 0.9 * 0.85 * (Math.cos(A_ * s1) - 1);
     const runDy = -0.035 * Math.cos(2 * ph) - 0.02;
     const stairBob = (0.042 * cUp - 0.026 * cDown) * Math.abs(s1) * m;
-    const dy = MU.lerp(walkDy, runDy, r) * m + stairBob - 0.38 * sit - 0.12 * lie;
+    const dy = MU.lerp(walkDy, runDy, r) * m + stairBob - 0.38 * sit - 0.12 * lie - 0.29 * cr + 0.06 * air;
 
     const pelvisYaw = s1 * MU.lerp(0.10, 0.16, r) * m;
     const spineYaw = -s1 * MU.lerp(0.20, 0.30, r) * m;
 
-    const idleWeightShift = Math.sin(t * 0.65) * 0.012 * idle;
+    const idleWeightShift = Math.sin(t * 0.65) * 0.012 * idle * (1 - cr);
     R.pelvis.current.position.set(
       c1 * 0.015 * m * (1 - 0.5 * r) + idleWeightShift,
       0.92 + dy,
       0,
     );
     R.pelvis.current.rotation.set(
-      -0.025 * idle + 0.04 * m,
+      -0.025 * idle + 0.04 * m + 0.14 * cr,
       pelvisYaw + 0.03 * Math.sin(t * 0.55) * idle,
       c1 * 0.032 * m + idleWeightShift * 1.4,
     );
 
     const breath = Math.sin(t * (1.8 + r * 3)) * 0.5 + 0.5;
-    const spineX = -0.03 * idle + 0.065 * m + r * 0.14 + 0.16 * cUp - 0.08 * cDown + 0.07 * sit;
+    const spineX = -0.03 * idle + 0.065 * m + r * 0.16 + 0.26 * cr + 0.16 * cUp - 0.08 * cDown + 0.07 * sit;
     R.spine.current.rotation.set(spineX, spineYaw, -c1 * 0.022 * m - idleWeightShift * 0.9);
     const bAmp = 1 + r * 1.5;
     R.torso.current.scale.set(1 + 0.006 * breath * bAmp, 1 + 0.008 * breath * bAmp, 1 + 0.018 * breath * bAmp);
@@ -1363,28 +1368,28 @@ export function PlayerCharacterModel({
     R.head.current.rotation.set(hx * 0.58, hy * 0.58, gazeTilt * 0.6);
 
     /* ---- arms (natural human relaxed carry & elbow curvature) ---- */
-    const swing = MU.lerp(0.38, 0.80, r) * m * (1 + 0.22 * cUp - 0.18 * cDown);
+    const swing = MU.lerp(0.38, 0.80, r) * m * (1 - 0.35 * cr) * (1 + 0.22 * cUp - 0.18 * cDown);
     const idleArm = Math.sin(t * 1.4) * 0.024 * idle;
     const fwdL = Math.max(0, -s1), fwdR = Math.max(0, s1);
-    const elbow = (fwd) => -(0.22 + 0.03 * breath * idle + m * (MU.lerp(0.18, 1.12, r) + 0.38 * fwd * (1 + r) + 0.24 * cUp));
+    const elbow = (fwd) => -(0.22 + 0.32 * cr + 0.28 * air + 0.03 * breath * idle + m * (MU.lerp(0.18, 1.12, r) + 0.38 * fwd * (1 + r) + 0.24 * cUp));
 
-    const shX = (v) => v + 0.045 * idle + MU.lerp(0, -0.38, sit) - 0.12 * cUp - 0.10 * cDown + 0.15 * lie;
-    R.shL.current.rotation.set(shX(s1 * swing + idleArm), 0, -(0.085 + 0.025 * r + 0.01 * breath * idle));
-    R.shR.current.rotation.set(shX(-s1 * swing - idleArm), 0, 0.085 + 0.025 * r + 0.01 * breath * idle);
+    const shX = (v) => v + 0.045 * idle - 0.16 * cr - 0.24 * air + MU.lerp(0, -0.38, sit) - 0.12 * cUp - 0.10 * cDown + 0.15 * lie;
+    R.shL.current.rotation.set(shX(s1 * swing + idleArm), 0, -(0.085 + 0.025 * r + 0.04 * cr + 0.12 * air + 0.01 * breath * idle));
+    R.shR.current.rotation.set(shX(-s1 * swing - idleArm), 0, 0.085 + 0.025 * r + 0.04 * cr + 0.12 * air + 0.01 * breath * idle);
 
     const elL = MU.lerp(MU.lerp(elbow(fwdL), -0.95, sit), -0.6, lie);
     const elR = MU.lerp(MU.lerp(elbow(fwdR), -0.95, sit), -0.6, lie);
     R.elL.current.rotation.x = elL;
     R.elR.current.rotation.x = elR;
 
-    /* ---- legs (soft relaxed stance + natural stride) ---- */
+    /* ---- legs (soft relaxed stance + natural stride + crouch + jump tuck) ---- */
     const apply = (hip, knee, ankle, side, d) => {
       const stanceBias = side * idleWeightShift * 1.2;
-      const hx_ = d.hip * (1 - sit) - 0.025 * idle - 1.55 * sit + 0.06 * lie;
-      const kx = d.flex + 1.55 * sit + 0.05 * lie + 0.055 * idle;
-      hip.current.rotation.set(hx_, 0, side * (0.038 + 0.05 * sit) + stanceBias);
+      const hx_ = d.hip * (1 - sit) * (1 - 0.35 * air) - 0.025 * idle - 0.78 * cr - 0.42 * air - 1.55 * sit + 0.06 * lie;
+      const kx = d.flex * (1 - 0.35 * air) + 1.18 * cr + 0.75 * air + 1.55 * sit + 0.05 * lie + 0.055 * idle;
+      hip.current.rotation.set(hx_, 0, side * (0.038 + 0.05 * sit + 0.04 * cr) + stanceBias);
       knee.current.rotation.x = kx;
-      ankle.current.rotation.x = d.ankle * (1 - sit) - 0.02 * idle;
+      ankle.current.rotation.x = d.ankle * (1 - sit) - 0.36 * cr - 0.25 * air - 0.02 * idle;
     };
     apply(R.hipL, R.knL, R.anL, -1, L);
     apply(R.hipR, R.knR, R.anR, 1, Rg);

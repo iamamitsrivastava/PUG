@@ -54,6 +54,8 @@ export function ThirdPersonPlayer({
   const stepDistRef = useRef(0);
   const wasAirborneRef = useRef(false);
   const touchLookRef = useRef({ id: null, lastX: 0, lastY: 0, pinchDist: null });
+  const mouseDragRef = useRef({ active: false, lastX: 0, lastY: 0, moved: false });
+  const crouchRef = useRef(false);
 
   const keys = useRef({
     forward: false,
@@ -62,6 +64,7 @@ export function ThirdPersonPlayer({
     right: false,
     shift: false,
     jump: false,
+    crouch: false,
   });
 
   const motionRef = useRef({
@@ -69,6 +72,8 @@ export function ThirdPersonPlayer({
     isRunning: false,
     isSitting: false,
     isSleeping: false,
+    isCrouching: false,
+    isAirborne: false,
     sleepStage: 0,
     stairDir: 0,
   });
@@ -103,7 +108,8 @@ export function ThirdPersonPlayer({
     autoStandAfterSitUp: false,
   });
 
-  const mouse = useRef({ yaw: 0, pitch: 0.18 });
+  // pitch: positive = look UP toward sky/clouds/rooftop; negative = look DOWN from overhead
+  const mouse = useRef({ yaw: 0, pitch: -0.16 });
   const currentCameraPos = useRef(new THREE.Vector3(0, 2.0, 2.4));
   const currentLookAt = useRef(new THREE.Vector3(0, 1.2, 0));
 
@@ -261,11 +267,20 @@ export function ThirdPersonPlayer({
         case 'KeyE':
           if (nearChairRef.current) toggleSit(nearChairRef.current);
           break;
+        case 'KeyV':
+        case 'ControlLeft':
+        case 'ControlRight':
+          if (!e.repeat) {
+            crouchRef.current = !crouchRef.current;
+            mobileControls.crouchToggle = crouchRef.current;
+            mobileControls._emit();
+          }
+          break;
         case 'Space':
           if (!keys.current.jump && rigidBodyRef.current) {
             const linvel = rigidBodyRef.current.linvel();
-            if (Math.abs(linvel.y) < 0.2) {
-              rigidBodyRef.current.setLinvel({ x: linvel.x, y: 4.5, z: linvel.z }, true);
+            if (Math.abs(linvel.y) < 0.25) {
+              rigidBodyRef.current.setLinvel({ x: linvel.x, y: 4.6, z: linvel.z }, true);
             }
           }
           keys.current.jump = true;
@@ -305,18 +320,45 @@ export function ThirdPersonPlayer({
       }
     };
 
+    const handleMouseDown = (e) => {
+      if (playerTelemetry.isChatOpen || playerTelemetry.isVendingOpen || playerTelemetry.isCampusMapOpen || elevatorBridge.panelOpen) return;
+      if (e.button === 0 || e.button === 2) {
+        mouseDragRef.current = { active: true, lastX: e.clientX, lastY: e.clientY, moved: false };
+      }
+    };
+
+    const handleMouseUp = () => {
+      mouseDragRef.current.active = false;
+    };
+
     const handleMouseMove = (e) => {
       if (playerTelemetry.isChatOpen || playerTelemetry.isVendingOpen || playerTelemetry.isCampusMapOpen || elevatorBridge.panelOpen) return;
+      const sensitivity = 0.0024;
       if (document.pointerLockElement === gl.domElement) {
-        const sensitivity = 0.0022;
         mouse.current.yaw -= e.movementX * sensitivity;
-        mouse.current.pitch -= e.movementY * sensitivity;
-        mouse.current.pitch = Math.max(-0.25, Math.min(0.75, mouse.current.pitch));
+        mouse.current.pitch = Math.max(-1.08, Math.min(1.08, mouse.current.pitch - e.movementY * sensitivity));
+      } else if (mouseDragRef.current.active) {
+        const dx = e.clientX - mouseDragRef.current.lastX;
+        const dy = e.clientY - mouseDragRef.current.lastY;
+        if (Math.abs(dx) + Math.abs(dy) > 2) mouseDragRef.current.moved = true;
+        mouseDragRef.current.lastX = e.clientX;
+        mouseDragRef.current.lastY = e.clientY;
+        mouse.current.yaw -= dx * 0.0042;
+        mouse.current.pitch = Math.max(-1.08, Math.min(1.08, mouse.current.pitch - dy * 0.0038));
       }
+    };
+
+    const handleWheel = (e) => {
+      if (playerTelemetry.isChatOpen || playerTelemetry.isVendingOpen || playerTelemetry.isCampusMapOpen || elevatorBridge.panelOpen) return;
+      desiredCamDistRef.current = THREE.MathUtils.clamp(desiredCamDistRef.current + e.deltaY * 0.0018, 1.30, 4.60);
     };
 
     const handleClick = () => {
       if (playerTelemetry.isChatOpen || playerTelemetry.isVendingOpen || playerTelemetry.isCampusMapOpen || elevatorBridge.panelOpen) return;
+      if (mouseDragRef.current.moved) {
+        mouseDragRef.current.moved = false;
+        return;
+      }
       if (isTouchOrCompactViewport() || mobileControls.touchModeEnabled === true) return;
       if (document.pointerLockElement !== gl.domElement && typeof gl.domElement.requestPointerLock === 'function') {
         try {
@@ -373,7 +415,7 @@ export function ThirdPersonPlayer({
             tl.lastX = t.clientX;
             tl.lastY = t.clientY;
             mouse.current.yaw -= dx * 0.0052;
-            mouse.current.pitch = Math.max(-0.25, Math.min(0.75, mouse.current.pitch - dy * 0.0042));
+            mouse.current.pitch = Math.max(-1.08, Math.min(1.08, mouse.current.pitch - dy * 0.0046));
             if (e.cancelable) e.preventDefault();
             break;
           }
@@ -401,6 +443,9 @@ export function ThirdPersonPlayer({
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
     window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    gl.domElement.addEventListener('mousedown', handleMouseDown);
+    gl.domElement.addEventListener('wheel', handleWheel, { passive: true });
     gl.domElement.addEventListener('click', handleClick);
     gl.domElement.addEventListener('touchstart', handleTouchStart, { passive: false });
     gl.domElement.addEventListener('touchmove', handleTouchMove, { passive: false });
@@ -411,6 +456,9 @@ export function ThirdPersonPlayer({
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
       window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+      gl.domElement.removeEventListener('mousedown', handleMouseDown);
+      gl.domElement.removeEventListener('wheel', handleWheel);
       gl.domElement.removeEventListener('click', handleClick);
       gl.domElement.removeEventListener('touchstart', handleTouchStart);
       gl.domElement.removeEventListener('touchmove', handleTouchMove);
@@ -778,7 +826,8 @@ export function ThirdPersonPlayer({
     const right = !isLocked ? THREE.MathUtils.clamp(keyRight + mobileControls.joyX, -1, 1) : 0;
     const hasKeyMove = keyForward !== 0 || keyRight !== 0;
     const analogScale = hasKeyMove ? 1 : mobileControls.joyMag;
-    const sprint = !isLocked && (keys.current.shift || mobileControls.sprintLock || mobileControls.joyMag > 0.86);
+    const crouching = !isLocked && (mobileControls.crouchToggle || crouchRef.current);
+    const sprint = !isLocked && !crouching && (keys.current.shift || mobileControls.sprintLock || mobileControls.joyMag > 0.86);
 
     _moveVec.current.set(right, 0, -forward);
     const moving = !isLocked && _moveVec.current.lengthSq() > 0.015;
@@ -786,6 +835,7 @@ export function ThirdPersonPlayer({
 
     motionRef.current.isMoving = moving;
     motionRef.current.isRunning = running;
+    motionRef.current.isCrouching = crouching;
 
     // Detect if player is inside any of the 3 7-floor U-shaped stairwells
     let inStairZone = false;
@@ -845,7 +895,7 @@ export function ThirdPersonPlayer({
       _moveVec.current.applyAxisAngle(_yAxis.current, mouse.current.yaw);
 
       const speedGain = hasKeyMove ? 1 : Math.min(1, 0.35 + 0.65 * analogScale);
-      const targetSpeed = (sprint ? 4.3 : 1.85) * speedGain;
+      const targetSpeed = (crouching ? 1.12 : sprint ? 4.65 : 1.92) * speedGain;
       const targetVelX = _moveVec.current.x * targetSpeed;
       const targetVelZ = _moveVec.current.z * targetSpeed;
 
@@ -895,6 +945,7 @@ export function ThirdPersonPlayer({
       (currentPos.z >= 38.95 && currentPos.z <= 47.55)
     );
     const isAirborne = Math.abs(linvel.y) > 1.35 && !onSlopeFlight;
+    motionRef.current.isAirborne = isAirborne;
     if (isAirborne) {
       wasAirborneRef.current = true;
     } else if (wasAirborneRef.current && Math.abs(linvel.y) < 0.75) {
@@ -914,19 +965,20 @@ export function ThirdPersonPlayer({
       stepDistRef.current = 0.45; // Immediate first step feedback when pressing W
     }
 
-    // 5. Environment-Aware Spring-Arm Third-Person Camera (Exact Colinear 3-Whisker Raycast + Multi-floor aware + Pinch Zoom)
+    // 5. Environment-Aware Spring-Arm Third-Person Camera (Supports Full Upward Sky/Top View + Pinch/Wheel Zoom)
     const desiredDist = desiredCamDistRef.current;
     const pivotX = currentPos.x;
-    const pivotY = currentPos.y + 0.58;
+    const pivotY = currentPos.y + (crouching ? 0.34 : 0.58);
     const pivotZ = currentPos.z;
 
     const sinYaw = Math.sin(mouse.current.yaw);
     const cosYaw = Math.cos(mouse.current.yaw);
-    const cosPitch = Math.cos(mouse.current.pitch);
-    const sinPitch = Math.sin(mouse.current.pitch);
+    const elev = mouse.current.pitch; // +elev = looking UP toward sky/clouds/rooftop; -elev = looking DOWN from above
+    const cosPitch = Math.cos(elev);
+    const sinPitch = Math.sin(elev);
 
     const rawVecX = sinYaw * cosPitch * desiredDist;
-    const rawVecY = 0.66 + sinPitch * desiredDist;
+    const rawVecY = 0.34 - sinPitch * desiredDist;
     const rawVecZ = cosYaw * cosPitch * desiredDist;
     const maxArmLen = Math.hypot(rawVecX, rawVecY, rawVecZ) || desiredDist;
     const dirX = rawVecX / maxArmLen;
@@ -996,17 +1048,24 @@ export function ThirdPersonPlayer({
         Math.min(NUM_FLOORS * FLOOR_HEIGHT - 0.15, currentPos.y + 2.25)
       );
     } else {
-      targetCamY = THREE.MathUtils.clamp(targetCamY, currFloorY + 0.28, currFloorY + 2.86);
+      targetCamY = THREE.MathUtils.clamp(targetCamY, currFloorY + 0.26, currFloorY + 2.86);
     }
     targetCamZ = THREE.MathUtils.clamp(targetCamZ, inOutdoorCampus ? -65.0 : -25.2, inOutdoorCampus ? 155.0 : 56.6);
 
     _camTarget.current.set(targetCamX, targetCamY, targetCamZ);
-    currentCameraPos.current.lerp(_camTarget.current, Math.min(18 * dt, 1));
+    currentCameraPos.current.lerp(_camTarget.current, Math.min(20 * dt, 1));
     camera.position.copy(currentCameraPos.current);
 
     const closeLift = THREE.MathUtils.clamp(1 - finalDist / desiredDist, 0, 1) * 0.22;
-    _lookTarget.current.set(currentPos.x, currentPos.y + 0.44 + closeLift, currentPos.z);
-    currentLookAt.current.lerp(_lookTarget.current, Math.min(18 * dt, 1));
+    const upBlend = Math.max(0, elev);
+    const upLookForward = 2.6 * upBlend;
+    const upLookRise = Math.sin(upBlend) * 3.4;
+    _lookTarget.current.set(
+      currentPos.x - sinYaw * cosPitch * upLookForward,
+      currentPos.y + (crouching ? 0.26 : 0.46) + closeLift + upLookRise,
+      currentPos.z - cosYaw * cosPitch * upLookForward,
+    );
+    currentLookAt.current.lerp(_lookTarget.current, Math.min(20 * dt, 1));
     camera.lookAt(currentLookAt.current);
   });
 

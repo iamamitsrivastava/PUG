@@ -7,6 +7,68 @@ import { ROOM_CONFIG } from '../config';
 import { InteractiveDoor } from './InteractiveDoor';
 import { getHostelTextures, getPlaqueMaterial } from '../utils/hostelTextures';
 
+const CeilingFan = React.memo(function CeilingFan({ position, active = true, fanBronzeMat, fanGoldTrimMat }) {
+  const bladesRef = React.useRef();
+  useFrame((_, delta) => {
+    if (active && bladesRef.current) {
+      bladesRef.current.rotation.y += delta * 12;
+    }
+  });
+
+  return (
+    <group position={position}>
+      <mesh position={[0, 0.44, 0]} material={fanBronzeMat}>
+        <cylinderGeometry args={[0.07, 0.09, 0.06, 16]} />
+      </mesh>
+      <mesh position={[0, 0.23, 0]} material={fanBronzeMat}>
+        <cylinderGeometry args={[0.016, 0.016, 0.42, 16]} />
+      </mesh>
+      <mesh position={[0, 0, 0]} material={fanBronzeMat}>
+        <cylinderGeometry args={[0.16, 0.18, 0.12, 24]} />
+      </mesh>
+      <mesh position={[0, 0, 0]} material={fanGoldTrimMat}>
+        <cylinderGeometry args={[0.183, 0.183, 0.02, 24]} />
+      </mesh>
+      <mesh position={[0, -0.07, 0]} material={fanBronzeMat}>
+        <sphereGeometry args={[0.08, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.5]} />
+      </mesh>
+      <group ref={bladesRef}>
+        {[0, (2 * Math.PI) / 3, (4 * Math.PI) / 3].map((angle, idx) => (
+          <group key={idx} rotation={[0, angle, 0]}>
+            <mesh position={[0.14, 0.01, 0]} material={fanGoldTrimMat}>
+              <boxGeometry args={[0.08, 0.012, 0.04]} />
+            </mesh>
+            <mesh position={[0.48, 0.01, 0]} rotation={[0.12, 0, 0]} material={fanBronzeMat}>
+              <boxGeometry args={[0.62, 0.008, 0.14]} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+    </group>
+  );
+});
+
+const AirConditioner = React.memo(function AirConditioner({ position, rotation = [0, 0, 0], acWhiteMat }) {
+  return (
+    <group position={position} rotation={rotation}>
+      <mesh material={acWhiteMat} castShadow>
+        <boxGeometry args={[0.28, 0.36, 1.05]} />
+      </mesh>
+      <mesh position={[-0.145, 0, 0]} material={acWhiteMat}>
+        <boxGeometry args={[0.01, 0.34, 1.02]} />
+      </mesh>
+      <mesh position={[-0.13, -0.12, 0]}>
+        <boxGeometry args={[0.04, 0.05, 0.94]} />
+        <meshStandardMaterial color="#2d3748" roughness={0.7} />
+      </mesh>
+      <mesh position={[-0.146, 0.06, 0.28]}>
+        <planeGeometry args={[0.08, 0.04]} />
+        <meshBasicMaterial color="#38b6cd" />
+      </mesh>
+    </group>
+  );
+});
+
 /**
  * HostelTwoRoomsStructure
  * Contains:
@@ -131,67 +193,6 @@ export function HostelTwoRoomsStructure({
     metalness: 0.85,
   }), []);
 
-  const CeilingFan = ({ position, active = true }) => {
-    const bladesRef = React.useRef();
-    useFrame((_, delta) => {
-      if (active && bladesRef.current) {
-        bladesRef.current.rotation.y += delta * 12;
-      }
-    });
-
-    return (
-      <group position={position}>
-        <mesh position={[0, 0.44, 0]} material={fanBronzeMat}>
-          <cylinderGeometry args={[0.07, 0.09, 0.06, 16]} />
-        </mesh>
-        <mesh position={[0, 0.23, 0]} material={fanBronzeMat}>
-          <cylinderGeometry args={[0.016, 0.016, 0.42, 16]} />
-        </mesh>
-        <mesh position={[0, 0, 0]} material={fanBronzeMat}>
-          <cylinderGeometry args={[0.16, 0.18, 0.12, 24]} />
-        </mesh>
-        <mesh position={[0, 0, 0]} material={fanGoldTrimMat}>
-          <cylinderGeometry args={[0.183, 0.183, 0.02, 24]} />
-        </mesh>
-        <mesh position={[0, -0.07, 0]} material={fanBronzeMat}>
-          <sphereGeometry args={[0.08, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.5]} />
-        </mesh>
-        <group ref={bladesRef}>
-          {[0, (2 * Math.PI) / 3, (4 * Math.PI) / 3].map((angle, idx) => (
-            <group key={idx} rotation={[0, angle, 0]}>
-              <mesh position={[0.14, 0.01, 0]} material={fanGoldTrimMat}>
-                <boxGeometry args={[0.08, 0.012, 0.04]} />
-              </mesh>
-              <mesh position={[0.48, 0.01, 0]} rotation={[0.12, 0, 0]} material={fanBronzeMat} castShadow>
-                <boxGeometry args={[0.62, 0.008, 0.14]} />
-              </mesh>
-            </group>
-          ))}
-        </group>
-      </group>
-    );
-  };
-
-  // Modern Split Air Conditioner
-  const AirConditioner = ({ position, rotation = [0, 0, 0] }) => (
-    <group position={position} rotation={rotation}>
-      <mesh material={acWhiteMat} castShadow>
-        <boxGeometry args={[0.28, 0.36, 1.05]} />
-      </mesh>
-      <mesh position={[-0.145, 0, 0]} material={acWhiteMat}>
-        <boxGeometry args={[0.01, 0.34, 1.02]} />
-      </mesh>
-      <mesh position={[-0.13, -0.12, 0]}>
-        <boxGeometry args={[0.04, 0.05, 0.94]} />
-        <meshStandardMaterial color="#2d3748" roughness={0.7} />
-      </mesh>
-      <mesh position={[-0.146, 0.06, 0.28]}>
-        <planeGeometry args={[0.08, 0.04]} />
-        <meshBasicMaterial color="#38b6cd" />
-      </mesh>
-    </group>
-  );
-
   return (
     <group>
       {/* 1. EXTENDED FLOOR & CEILING (18m total: Z = -4.5 to +13.5) */}
@@ -224,6 +225,7 @@ export function HostelTwoRoomsStructure({
         <AirConditioner 
           position={[-width / 2 + 0.18, height - 0.45, 0.0]} 
           rotation={[0, Math.PI, 0]} 
+          acWhiteMat={acWhiteMat}
         />
       </RigidBody>
 
@@ -417,8 +419,8 @@ export function HostelTwoRoomsStructure({
           <mesh position={[0, -0.02, 0]}><boxGeometry args={[0.06, 0.015, 3.7]} /><meshBasicMaterial color="#ffffff" /></mesh>
         </group>
         <pointLight position={[0, height - 0.3, 0]} intensity={lightOn112 ? 2.2 : 0.08} distance={10} color="#ffffff" />
-        <CeilingFan position={[0, height - 0.5, -1.8]} active={fanOn112} />
-        <CeilingFan position={[0, height - 0.5, 1.6]} active={fanOn112} />
+        <CeilingFan position={[0, height - 0.5, -1.8]} active={fanOn112} fanBronzeMat={fanBronzeMat} fanGoldTrimMat={fanGoldTrimMat} />
+        <CeilingFan position={[0, height - 0.5, 1.6]} active={fanOn112} fanBronzeMat={fanBronzeMat} fanGoldTrimMat={fanGoldTrimMat} />
       </group>
 
       {/* ============================================================== */}
@@ -467,6 +469,7 @@ export function HostelTwoRoomsStructure({
         <AirConditioner 
           position={[-width / 2 + 0.18, height - 0.45, 9.0]} 
           rotation={[0, Math.PI, 0]} 
+          acWhiteMat={acWhiteMat}
         />
       </RigidBody>
 
@@ -504,8 +507,8 @@ export function HostelTwoRoomsStructure({
           <mesh position={[0, -0.02, 0]}><boxGeometry args={[0.06, 0.015, 3.7]} /><meshBasicMaterial color="#ffffff" /></mesh>
         </group>
         <pointLight position={[0, height - 0.3, 9.0]} intensity={lightOn114 ? 2.2 : 0.08} distance={10} color="#ffffff" />
-        <CeilingFan position={[0, height - 0.5, 7.2]} active={fanOn114} />
-        <CeilingFan position={[0, height - 0.5, 10.6]} active={fanOn114} />
+        <CeilingFan position={[0, height - 0.5, 7.2]} active={fanOn114} fanBronzeMat={fanBronzeMat} fanGoldTrimMat={fanGoldTrimMat} />
+        <CeilingFan position={[0, height - 0.5, 10.6]} active={fanOn114} fanBronzeMat={fanBronzeMat} fanGoldTrimMat={fanGoldTrimMat} />
       </group>
     </group>
   );

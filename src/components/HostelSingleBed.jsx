@@ -134,23 +134,22 @@ export function HostelSingleBed({
           key={idx}
           position={[lx, FRAME_HEIGHT / 2, lz]}
           material={A.metalFrameMaterial}
-          castShadow
         >
           <boxGeometry args={[LEG_THICKNESS, FRAME_HEIGHT, LEG_THICKNESS]} />
         </mesh>
       ))}
 
       {/* Outer Metal Perimeter Frame */}
-      <mesh position={[0, FRAME_HEIGHT - 0.025, -BED_LENGTH / 2 + 0.02]} material={A.metalFrameMaterial} castShadow>
+      <mesh position={[0, FRAME_HEIGHT - 0.025, -BED_LENGTH / 2 + 0.02]} material={A.metalFrameMaterial}>
         <boxGeometry args={[BED_WIDTH, 0.05, 0.04]} />
       </mesh>
-      <mesh position={[0, FRAME_HEIGHT - 0.025, BED_LENGTH / 2 - 0.02]} material={A.metalFrameMaterial} castShadow>
+      <mesh position={[0, FRAME_HEIGHT - 0.025, BED_LENGTH / 2 - 0.02]} material={A.metalFrameMaterial}>
         <boxGeometry args={[BED_WIDTH, 0.05, 0.04]} />
       </mesh>
-      <mesh position={[-BED_WIDTH / 2 + 0.02, FRAME_HEIGHT - 0.025, 0]} material={A.metalFrameMaterial} castShadow>
+      <mesh position={[-BED_WIDTH / 2 + 0.02, FRAME_HEIGHT - 0.025, 0]} material={A.metalFrameMaterial}>
         <boxGeometry args={[0.04, 0.05, BED_LENGTH]} />
       </mesh>
-      <mesh position={[BED_WIDTH / 2 - 0.02, FRAME_HEIGHT - 0.025, 0]} material={A.metalFrameMaterial} castShadow>
+      <mesh position={[BED_WIDTH / 2 - 0.02, FRAME_HEIGHT - 0.025, 0]} material={A.metalFrameMaterial}>
         <boxGeometry args={[0.04, 0.05, BED_LENGTH]} />
       </mesh>
 
@@ -168,18 +167,17 @@ export function HostelSingleBed({
       <mesh
         position={[0, FRAME_HEIGHT + MATTRESS_THICKNESS + 0.025, BED_LENGTH / 2 - 0.35]}
         material={A.blanketMaterial}
-        castShadow
       >
         <boxGeometry args={[BED_WIDTH - 0.06, 0.05, 0.65]} />
       </mesh>
 
       {/* Realistic Proportionate Dorm Pillow */}
       <group position={[0, FRAME_HEIGHT + MATTRESS_THICKNESS + 0.045, -BED_LENGTH / 2 + 0.30]}>
-        <mesh scale={[0.26, 0.042, 0.16]} material={A.pillowMaterial} castShadow receiveShadow>
-          <sphereGeometry args={[1, 24, 16]} />
+        <mesh scale={[0.26, 0.042, 0.16]} material={A.pillowMaterial} receiveShadow>
+          <sphereGeometry args={[1, 18, 12]} />
         </mesh>
         <mesh position={[0, -0.005, 0]} scale={[0.27, 0.015, 0.17]} material={A.pillowMaterial}>
-          <sphereGeometry args={[1, 20, 12]} />
+          <sphereGeometry args={[1, 16, 10]} />
         </mesh>
       </group>
 

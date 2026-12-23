@@ -1,7 +1,9 @@
 import React, { useMemo, useRef, useEffect } from 'react';
 import * as THREE from 'three';
+import { useFrame } from '@react-three/fiber';
 import { RigidBody, CuboidCollider } from '@react-three/rapier';
 import { FLOOR_HEIGHT, NUM_FLOORS, START_X, BAY_LEN } from '../utils/worldSimulation';
+import { atmosphereBridge, graphicsBridge } from '../utils/graphicsSettings';
 
 let _azadAssets = null;
 function getAzadAssets() {
@@ -122,16 +124,18 @@ function getAzadAssets() {
     }),
     louverSlatsMat: new THREE.MeshStandardMaterial({ color: '#272a2e', roughness: 0.55 }),
     grassMat: new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.94, metalness: 0 }),
-    roadMat: new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.78, metalness: 0.04 }),
-    sidewalkMat: new THREE.MeshStandardMaterial({ color: '#9ea29d', roughness: 0.86 }),
+    roadMat: new THREE.MeshPhysicalMaterial({ map: roadTex, bumpMap: roadTex, bumpScale: 0.014, roughness: 0.78, metalness: 0.05, clearcoat: 0.0, clearcoatRoughness: 0.2 }),
+    sidewalkMat: new THREE.MeshStandardMaterial({ color: '#9ea29d', bumpMap: concTex, bumpScale: 0.010, roughness: 0.86 }),
     curbMat: new THREE.MeshStandardMaterial({ color: '#bfc3be', roughness: 0.84 }),
     fenceMat: new THREE.MeshStandardMaterial({ color: '#1f242b', roughness: 0.38, metalness: 0.75 }),
     poleMat: new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.28, metalness: 0.85 }),
+    lampHeadMat: new THREE.MeshStandardMaterial({ color: '#fef3c7', emissive: '#ffdf9e', emissiveIntensity: 0.25, roughness: 0.25 }),
+    benchWoodMat: new THREE.MeshStandardMaterial({ color: '#7c5333', roughness: 0.76 }),
+    skylineMat: new THREE.MeshStandardMaterial({ color: '#a5b0bc', roughness: 0.88 }),
     trunkMat: new THREE.MeshStandardMaterial({ color: '#5c4635', roughness: 0.92 }),
     canopyMat: new THREE.MeshStandardMaterial({ color: '#457629', roughness: 0.78 }),
     hedgeMat: new THREE.MeshStandardMaterial({ color: '#3b6424', roughness: 0.82 }),
     signMat: new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.75 }),
-    cloudMat: new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.72, fog: false }),
   };
 
   return _azadAssets;
@@ -400,11 +404,120 @@ function CampusVegetation({ lawnTrees }) {
 }
 
 /**
+ * Instanced Campus Details: Roadside Lamp Heads, Bollards, Park Benches & Distant Horizon Academic Blocks
+ */
+function CampusEnvironmentDetails({ streetLights }) {
+  const A = getAzadAssets();
+  const lampHeadRef = useRef();
+  const bollardRef = useRef();
+  const benchRef = useRef();
+  const skylineRef = useRef();
+
+  const benchZs = useMemo(() => [-14, 10, 32, 56, 82], []);
+  const bollardZs = useMemo(() => Array.from({ length: 24 }, (_, i) => -32 + i * 7.5), []);
+  const skylineSpecs = useMemo(() => [
+    { x: 162, z: -58, w: 28, h: 24, d: 40 },
+    { x: 168, z: 6, w: 24, h: 19, d: 34 },
+    { x: 160, z: 66, w: 30, h: 28, d: 42 },
+    { x: 155, z: 132, w: 26, h: 22, d: 36 },
+    { x: 64, z: -92, w: 46, h: 20, d: 22 },
+    { x: 108, z: -96, w: 38, h: 26, d: 24 },
+  ], []);
+
+  useEffect(() => {
+    const dummy = new THREE.Object3D();
+    if (lampHeadRef.current) {
+      let idx = 0;
+      streetLights.forEach((lz) => {
+        for (const sx of [-1.45, 1.45]) {
+          dummy.position.set(46.6 + sx, 8.66, lz);
+          dummy.rotation.set(0, 0, sx < 0 ? -0.18 : 0.18);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          lampHeadRef.current.setMatrixAt(idx++, dummy.matrix);
+        }
+      });
+      lampHeadRef.current.instanceMatrix.needsUpdate = true;
+    }
+    if (bollardRef.current) {
+      bollardZs.forEach((bz, i) => {
+        dummy.position.set(35.3, 0.18, bz);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        bollardRef.current.setMatrixAt(i, dummy.matrix);
+      });
+      bollardRef.current.instanceMatrix.needsUpdate = true;
+    }
+    if (benchRef.current) {
+      benchZs.forEach((bz, i) => {
+        dummy.position.set(48.8, 0.20, bz);
+        dummy.rotation.set(0, -Math.PI / 2, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        benchRef.current.setMatrixAt(i, dummy.matrix);
+      });
+      benchRef.current.instanceMatrix.needsUpdate = true;
+    }
+    if (skylineRef.current) {
+      skylineSpecs.forEach((b, i) => {
+        dummy.position.set(b.x, b.h / 2 - 0.3, b.z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(b.w, b.h, b.d);
+        dummy.updateMatrix();
+        skylineRef.current.setMatrixAt(i, dummy.matrix);
+      });
+      skylineRef.current.instanceMatrix.needsUpdate = true;
+    }
+  }, [streetLights, bollardZs, benchZs, skylineSpecs]);
+
+  return (
+    <group>
+      <instancedMesh ref={lampHeadRef} args={[null, null, streetLights.length * 2]} material={A.lampHeadMat}>
+        <boxGeometry args={[0.48, 0.10, 0.24]} />
+      </instancedMesh>
+      <instancedMesh ref={bollardRef} args={[null, null, bollardZs.length]} material={A.curbMat}>
+        <cylinderGeometry args={[0.09, 0.11, 0.72, 8]} />
+      </instancedMesh>
+      <instancedMesh ref={benchRef} args={[null, null, benchZs.length]} material={A.benchWoodMat} castShadow>
+        <boxGeometry args={[1.6, 0.44, 0.52]} />
+      </instancedMesh>
+      <instancedMesh ref={skylineRef} args={[null, null, skylineSpecs.length]} material={A.skylineMat}>
+        <boxGeometry args={[1, 1, 1]} />
+      </instancedMesh>
+    </group>
+  );
+}
+
+/**
  * AzadCampusExterior
- * Complete Real-World Daytime Reconstruction (AZAD A, B [Right] + AZAD C, D [Left] + Lawn + Campus Road + Physics!)
+ * Complete Real-World Daytime/Dynamic-Weather Reconstruction (AZAD A, B + AZAD C, D + Lawn + Campus Road + Wetness!)
  */
 export function AzadCampusExterior() {
   const A = getAzadAssets();
+
+  useFrame(() => {
+    const snap = atmosphereBridge.getSnapshot();
+    const targetRoadRough = THREE.MathUtils.lerp(0.78, 0.22, snap.wetness);
+    const targetClearcoat = snap.wetness * 0.85;
+    if (Math.abs(A.roadMat.roughness - targetRoadRough) > 0.02) {
+      A.roadMat.roughness = targetRoadRough;
+      A.roadMat.clearcoat = targetClearcoat;
+      A.sidewalkMat.roughness = THREE.MathUtils.lerp(0.86, 0.34, snap.wetness);
+      A.roadMat.needsUpdate = true;
+    }
+    const targetEmissive = snap.nightLightsOn ? 2.4 : 0.25;
+    if (Math.abs(A.lampHeadMat.emissiveIntensity - targetEmissive) > 0.05) {
+      A.lampHeadMat.emissiveIntensity = targetEmissive;
+    }
+    const maxA = Math.min(graphicsBridge.maxGpuAnisotropy || 8, graphicsBridge.getPreset().anisotropy || 8);
+    if (A.roadMat.map && A.roadMat.map.anisotropy !== maxA) {
+      A.roadMat.map.anisotropy = maxA;
+      A.roadMat.map.needsUpdate = true;
+      A.grassMat.map.anisotropy = maxA;
+      A.grassMat.map.needsUpdate = true;
+    }
+  });
 
   const lawnTrees = useMemo(() => [
     // Campus roadside trees & boundary saplings matching Photographs 1 & 2
@@ -483,19 +596,11 @@ export function AzadCampusExterior() {
         </group>
       ))}
 
-      {/* 3. Leafy Avenue Trees & Trimmed Median Hedges */}
+      {/* 3. Leafy Avenue Trees, Trimmed Median Hedges & Instanced Street Details */}
       <CampusVegetation lawnTrees={lawnTrees} />
+      <CampusEnvironmentDetails streetLights={streetLights} />
 
-      {/* 4. Soft Daytime Clouds in Azure Sky */}
-      {[[-40, 56, -70], [45, 62, -95], [115, 58, 20], [95, 66, 110], [-20, 60, 145]].map(([cx, cy, cz], ci) => (
-        <group key={`cloud-${ci}`} position={[cx, cy, cz]}>
-          <mesh material={A.cloudMat}><sphereGeometry args={[8.5, 10, 8]} /></mesh>
-          <mesh position={[7.5, -1.2, 2.0]} material={A.cloudMat}><sphereGeometry args={[6.5, 10, 8]} /></mesh>
-          <mesh position={[-7.0, -1.5, -1.5]} material={A.cloudMat}><sphereGeometry args={[6.2, 10, 8]} /></mesh>
-        </group>
-      ))}
-
-      {/* 5. AZAD (A, B) Exterior Architectural Cladding around Playable Hostel (RIGHT side when viewed from lawn) */}
+      {/* 4. AZAD (A, B) Exterior Architectural Cladding around Playable Hostel (RIGHT side when viewed from lawn) */}
       <AzadABExteriorShell />
 
       {/* 6. AZAD (C, D) Neighbouring 7-Storey Hostel Building (LEFT side when viewed from lawn, Photograph 1!) */}

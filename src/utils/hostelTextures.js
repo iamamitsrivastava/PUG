@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { graphicsBridge } from './graphicsSettings';
 
 let _texCache = null;
 
@@ -22,9 +23,20 @@ function makeCanvas(w, h, draw, { repeat = [1, 1], srgb = true } = {}) {
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(repeat[0], repeat[1]);
-  tex.anisotropy = 16;
+  tex.anisotropy = Math.min(graphicsBridge.maxGpuAnisotropy || 8, graphicsBridge.getPreset().anisotropy || 8);
   if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
+}
+
+export function updateTextureAnisotropy(maxAniso) {
+  if (!_texCache) return;
+  const target = Math.min(maxAniso || 8, graphicsBridge.getPreset().anisotropy || 8);
+  Object.values(_texCache).forEach((t) => {
+    if (t && t.isTexture) {
+      t.anisotropy = target;
+      t.needsUpdate = true;
+    }
+  });
 }
 
 /**

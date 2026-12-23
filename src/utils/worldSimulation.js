@@ -588,6 +588,7 @@ export const mobileControls = {
   joyMag: 0,
   sprintLock: false,
   jumpQueued: false,
+  crouchToggle: false,
   touchModeEnabled: null, // null = auto detect, true/false = manual override
   nearChair: false,
   isSitting: false,
@@ -601,6 +602,7 @@ export const mobileControls = {
   _emit() {
     const snap = {
       sprintLock: this.sprintLock,
+      crouchToggle: this.crouchToggle,
       touchModeEnabled: this.touchModeEnabled,
       nearChair: this.nearChair,
       isSitting: this.isSitting,
@@ -616,6 +618,10 @@ export const mobileControls = {
   },
   toggleSprintLock() {
     this.sprintLock = !this.sprintLock;
+    this._emit();
+  },
+  toggleCrouch() {
+    this.crouchToggle = !this.crouchToggle;
     this._emit();
   },
   setTouchMode(enabled) {
